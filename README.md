@@ -182,6 +182,27 @@ go run . migrate         # in production; DB_MIGRATE=true does it at start local
 | `DASHBOARD_REFRESH_TTL` | how long a developer may be away and stay signed in (`2h`) |
 | `DASHBOARD_REMEMBER_TTL` | the same with *Remember me*, across browser restarts (`720h`) |
 
+## Seeding
+
+```bash
+go run . db:seed --only Platform     # the owner's account and Luna's own applications
+go run . db:seed                     # the same, plus demo@example.com / password (local, testing)
+```
+
+`database/seeders/platform.go` lists the developer account Luna's own projects belong to
+(`Owner`) and their applications with server keys (`Projects`, now *GTR Registry* for the gtr
+registry backend). The seed creates what is missing and keeps what exists, so it runs again
+safely; add a project to the list and seed again. Applications are matched by name.
+The variables below are read from the environment or from `.env` (loaded before the seed runs).
+
+| Variable | |
+|---|---|
+| `LUNA_OWNER_PASSWORD` | the owner's password when the account is created (never changed later); without it a random one is printed once |
+| `LUNA_SEED_GTR_REGISTRY_KEY` | the registry backend's key (`sk_live_…`): stored as given, older keys of that name revoked. Without it an existing key is kept, or a new one is printed once — put that one into the variable and the backend's secret, and later seeds find it in place |
+
+Giving the keys through the environment (a Kubernetes secret shared with the service) keeps
+them out of the logs; a printed key is shown once and only its hash is stored.
+
 ## Tests
 
 ```bash

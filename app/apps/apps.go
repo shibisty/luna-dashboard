@@ -188,6 +188,39 @@ func (in KeyInput) clean() (cleanKey, error) {
 // CreateKey makes a key for the application and returns it in plain text:
 // the only time it exists outside the developer's hands.
 func (s *Service) CreateKey(ctx context.Context, a *models.Application, in KeyInput) (*models.APIKey, string, error) {
+	return s.createKey(ctx, a, in, "")
+}
+
+// ImportKey stores a key made elsewhere (a secret of the deployment, an
+// earlier seed's output) for the application, so that a seeder can give a
+// service a key it already holds. The key must be of the input's kind.
+func (s *Service) ImportKey(ctx context.Context, a *models.Application, in KeyInput, plain string) (*models.APIKey, error) {
+	plain = strings.TrimSpace(plain)
+	kind, err := keys.KindOf(plain)
+	if err != nil {
+		return nil, &FieldError{"key", "Not a Luna API key (sk_live_… or pk_live_…)."}
+	}
+	if kind != in.Kind {
+		return nil, &FieldError{"key", "The key is a " + string(kind) + " key, not a " + string(in.Kind) + " key."}
+	}
+	k, _, err := s.createKey(ctx, a, in, plain)
+	return k, err
+}
+
+// KeyByHash returns the application's key with that hash (revoked ones too).
+func (s *Service) KeyByHash(ctx context.Context, a *models.Application, hash string) (*models.APIKey, error) {
+	repo, err := s.keysRepo()
+	if err != nil {
+		return nil, err
+	}
+	k, err := repo.Where("hash", "=", hash).Where("application_id", "=", a.ID).First(ctx)
+	if errors.Is(err, orm.ErrNotFound) {
+		return nil, ErrNotFound
+	}
+	return k, err
+}
+
+func (s *Service) createKey(ctx context.Context, a *models.Application, in KeyInput, plain string) (*models.APIKey, string, error) {
 	c, err := in.clean()
 	if err != nil {
 		return nil, "", err
@@ -196,9 +229,13 @@ func (s *Service) CreateKey(ctx context.Context, a *models.Application, in KeyIn
 	if err != nil {
 		return nil, "", err
 	}
-	plain, hash, err := keys.Generate(c.kind)
-	if err != nil {
-		return nil, "", err
+	var hash string
+	if plain == "" {
+		if plain, hash, err = keys.Generate(c.kind); err != nil {
+			return nil, "", err
+		}
+	} else {
+		hash = keys.Hash(plain)
 	}
 	k := &models.APIKey{PublicID: newUUID(), ApplicationID: a.ID, Name: c.name, Kind: string(c.kind),
 		Hash: hash, Hint: keys.Hint(plain), Scopes: scopeStrings(c.scopes), Origins: c.origins, IPs: c.ips}
@@ -262,6 +299,24 @@ func (s *Service) Revoke(ctx context.Context, k *models.APIKey) error {
 	}
 	now := s.now().UTC()
 	k.RevokedAt = &now
+	return repo.Update(ctx, k)
+}
+
+// SetScopes changes an active key's scopes (a seeder keeping a service's
+// key in step with what the service needs); services see the change within
+// their cache time (60 s).
+func (s *Service) SetScopes(ctx context.Context, k *models.APIKey, scopes []keys.Scope) error {
+	if !k.Active() {
+		return ErrNotFound
+	}
+	if err := keys.CheckScopes(keys.Kind(k.Kind), scopes); err != nil {
+		return &FieldError{"scopes", err.Error()}
+	}
+	repo, err := s.keysRepo()
+	if err != nil {
+		return err
+	}
+	k.Scopes = scopeStrings(scopes)
 	return repo.Update(ctx, k)
 }
 

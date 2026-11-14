@@ -2,6 +2,8 @@
 package bootstrap
 
 import (
+	"os"
+
 	"fullstack"
 	database "fullstack-orm"
 	auth "fullstack-passport"
@@ -33,7 +35,8 @@ func NewApp(opts ...fullstack.Options) (*fullstack.App, error) {
 			Drivers:    map[string]func(string) orm.Driver{"postgres": postgres.Driver},
 			Migrations: migrations.All,
 			Seeders: []database.Seeder{
-				{Name: "Users", Run: seeders.Users},
+				{Name: "Platform", Run: seeders.Platform(os.Stdout)}, // the owner and Luna's own projects
+				{Name: "Users", Run: seeders.Users},                  // the demo account (local, testing)
 			},
 		},
 		&users.Provider{},

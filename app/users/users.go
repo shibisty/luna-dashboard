@@ -61,6 +61,15 @@ func (s *Service) Register(ctx context.Context, name, email, password string) (*
 	return u, nil
 }
 
+// ByEmail returns the user with the email, or orm.ErrNotFound.
+func (s *Service) ByEmail(ctx context.Context, email string) (*models.User, error) {
+	repo, err := s.repo()
+	if err != nil {
+		return nil, err
+	}
+	return repo.Where("email", "=", strings.ToLower(strings.TrimSpace(email))).First(ctx)
+}
+
 // Identity is the passport identity of a user.
 func Identity(u *models.User) *passport.Identity {
 	return &passport.Identity{Provider: "local", ProviderUserID: strconv.FormatInt(u.ID, 10), Email: u.Email, Name: u.Name}

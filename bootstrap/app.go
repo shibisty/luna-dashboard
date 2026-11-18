@@ -18,6 +18,7 @@ import (
 	"luna-dashboard/app/pagesapi"
 	"luna-dashboard/app/providers"
 	"luna-dashboard/app/sessions"
+	"luna-dashboard/app/studio"
 	"luna-dashboard/app/users"
 	"luna-dashboard/database/migrations"
 	"luna-dashboard/database/seeders"
@@ -44,6 +45,7 @@ func NewApp(opts ...fullstack.Options) (*fullstack.App, error) {
 		&authapi.Provider{},
 		&pagesapi.Provider{},
 		&filesapi.Provider{},
+		&studio.Provider{},
 		&auth.Provider{
 			// The local strategy checks emails and passwords against the users table.
 			Strategies: []passport.Strategy{local.New(users.Verify(app))},

@@ -23,6 +23,7 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 	us := controllers.Users{App: app}
 	pg := controllers.Pages{App: app}
 	fl := controllers.Files{App: app}
+	st := controllers.Studio{App: app}
 	// The page editor's bundle: public, cached by hash.
 	app.Router.Get("/assets/editor/{file}", controllers.EditorAsset).Name("assets.editor")
 	// The font catalogues for the editor's grapesjs-fonts (their APIs send
@@ -30,6 +31,18 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 	// the proxy only serves four fixed catalogues from a day's cache.
 	fonts := fontsproxy.New()
 	app.Router.Get("/editor/fonts/{path...}", func(c *web.Ctx) error { fonts.ServeHTTP(c.W, c.R); return nil }).Name("editor.fonts")
+	// luna-studio (an editor on the developer's computer): it exchanges a
+	// code for a token here (OAuth 2.0 code + PKCE, see app/studio), then
+	// calls /studio/v1 with the token instead of a session: the site
+	// editor's and the files' API of the developer's applications.
+	app.Router.Post("/studio/token", st.Token, au.Throttle(30, time.Minute)).Name("studio.token")
+	app.Router.Post("/studio/revoke", st.Revoke, st.Bearer())
+	app.Router.Group("/studio/v1", func(r *web.Router) {
+		r.Get("/me", st.Me)
+		r.Get("/apps", st.Apps)
+		r.Any("/apps/{app}/pages/api/{path...}", pg.API)
+		r.Any("/apps/{app}/files/api/{path...}", fl.API)
+	}, st.Bearer())
 	app.Router.Group("/", func(r *web.Router) {
 		r.Use(keeper.Renew(), au.Web(), au.CSRF())
 		r.Get("/", home.Index).Name("home")
@@ -41,6 +54,13 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 		r.Get("/register", login.ShowRegister, au.Guest()).Name("register")
 		r.Post("/register", login.Register, au.Guest())
 		r.Post("/logout", login.Logout, au.Require()).Name("logout")
+
+		// Signing luna-studio in (the developer allows it) and the list of
+		// signed-in studios.
+		r.Get("/studio/authorize", st.Authorize, au.Require()).Name("studio.authorize")
+		r.Post("/studio/authorize", st.Authorize, au.Require())
+		r.Get("/studio/tokens", st.Tokens, au.Require()).Name("studio.tokens")
+		r.Post("/studio/tokens/{token}/revoke", st.RevokeToken, au.Require())
 
 		// Applications and their API keys; another developer's are 404s.
 		// HTML forms only send GET and POST, so changes are POSTs.

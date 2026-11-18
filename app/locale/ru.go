@@ -205,6 +205,24 @@ var ru = map[string]string{
 	"Must be true or false.":       "Должно быть «да» или «нет».",
 	"Must be a date (YYYY-MM-DD).": "Должно быть датой (ГГГГ-ММ-ДД).",
 
+	// luna-studio: signing it in, the signed-in studios
+	"Studios":                                  "Студии",
+	"Sign in to Luna Studio":                   "Вход в Luna Studio",
+	"This sign-in link is not valid:":          "Ссылка для входа недействительна:",
+	"Start the sign-in again from the studio.": "Начните вход заново из студии.",
+	"on": "на",
+	"asks to edit the sites of your applications and to upload images to their files, as %s.":                                                                                                         "просит доступ к редактированию сайтов ваших приложений и загрузке изображений в их файлы от имени %s.",
+	"Allow it only if you started this sign-in from Luna Studio on your own computer. It cannot see or change your API keys, users or account. You can sign it out at any time in Signed-in studios.": "Разрешайте, только если вы сами начали этот вход из Luna Studio на своём компьютере. Студия не видит и не меняет ваши API-ключи, пользователей и аккаунт. Выйти из неё можно в любой момент на странице «Подключённые студии».",
+	"Allow":             "Разрешить",
+	"Deny":              "Отклонить",
+	"Signed-in studios": "Подключённые студии",
+	"Luna Studio edits your applications' sites on your computer (<code>npx luna-studio</code>). Each place it was signed in from is listed here; a sign-in works until it is unused for 30 days or signed out.": "Luna Studio редактирует сайты ваших приложений на вашем компьютере (<code>npx luna-studio</code>). Здесь перечислены все места, где в неё вошли; вход действует, пока им пользуются хотя бы раз в 30 дней, или до выхода.",
+	"Signed out.":             "Выход выполнен.",
+	"Address":                 "Адрес",
+	"Signed in":               "Вход",
+	"Sign out":                "Выйти",
+	"No studio is signed in.": "Ни одна студия не подключена.",
+
 	// The page editor's bar
 	"Entry forms": "Формы записей",
 	"The page or entry as the site shows it: the published design with an entry's draft values": "Страница или запись так, как её покажет сайт: опубликованный дизайн с черновыми значениями записи",

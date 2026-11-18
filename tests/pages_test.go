@@ -193,7 +193,7 @@ func TestEditorBundle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err) // a file and manifest.json disagree: see resources/editor/README.md
 	}
-	for _, name := range []string{"grapes.min.js", "grapes.min.css", "grapesjs-pages.js", "grapesjs-storage.js", "grapesjs-fonts.js", "grapesjs-scripts.js"} {
+	for _, name := range []string{"grapes.min.js", "grapes.min.css", "grapesjs-pages.js", "grapesjs-storage.js", "grapesjs-fonts.js", "grapesjs-scripts.js", "luna-editor.js"} {
 		if files[name] == nil {
 			t.Fatalf("%s is not in the bundle", name)
 		}
@@ -231,7 +231,8 @@ func TestPageEditor(t *testing.T) {
 	c.Get("/apps/"+id).AssertOK().AssertSee(base, base+"/entries")
 	r := c.Get(base).AssertOK().AssertHeader("Cache-Control", "no-store").
 		AssertSee("/assets/editor/grapes.min.js?v=", "/assets/editor/grapesjs-pages.js?v=", "/assets/editor/grapesjs-storage.js?v=",
-			"/assets/editor/grapesjs-fonts.js?v=", "/assets/editor/grapesjs-scripts.js?v=", `"api":"`+base+`/api"`, `"fonts":"/editor/fonts"`, "markup: scriptsMarkup")
+			"/assets/editor/grapesjs-fonts.js?v=", "/assets/editor/grapesjs-scripts.js?v=", "/assets/editor/luna-editor.js?v=",
+			`"api":"`+base+`/api"`, `"fonts":"/editor/fonts"`, "LunaEditor.mount(", `"words":{`)
 	csrf := c.Cookie("csrf_token")
 	if csrf == "" || !strings.Contains(r.Text(), `"csrf":"`+csrf+`"`) {
 		t.Fatal("the editor page does not carry the CSRF token")
@@ -239,6 +240,10 @@ func TestPageEditor(t *testing.T) {
 	// grapesjs-pages loads before grapesjs-storage (which then leaves the designs to it).
 	if strings.Index(r.Text(), "grapesjs-pages.js") > strings.Index(r.Text(), "grapesjs-storage.js") {
 		t.Fatal("grapesjs-storage loads before grapesjs-pages")
+	}
+	// luna-editor.js (the setup of the plugins) after all of them.
+	if strings.Index(r.Text(), "grapesjs-storage.js") > strings.Index(r.Text(), "luna-editor.js") {
+		t.Fatal("luna-editor.js loads before the plugins")
 	}
 
 	// The proxy: path, query, body, If-Match and the service token go to

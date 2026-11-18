@@ -1,0 +1,22 @@
+{{define "title"}}{{.L.T "Signed-in studios"}} · {{.App}}{{end}}
+{{define "content"}}
+<h1>{{.L.T "Signed-in studios"}}</h1>
+<p>{{.L.H "Luna Studio edits your applications' sites on your computer (<code>npx luna-studio</code>). Each place it was signed in from is listed here; a sign-in works until it is unused for 30 days or signed out."}}</p>
+{{if .Revoked}}<p class="alert info">{{.L.T "Signed out."}}</p>{{end}}
+{{if .Tokens}}
+<div class="table-wrap"><table>
+  <thead><tr><th>{{.L.T "Name"}}</th><th>{{.L.T "Address"}}</th><th>{{.L.T "Last used"}}</th><th>{{.L.T "Signed in"}}</th><th></th></tr></thead>
+  <tbody>
+  {{range .Tokens}}<tr>
+    <td>{{.Name}}</td>
+    <td><code>{{.Client}}</code></td>
+    <td class="muted">{{with .LastUsedAt}}{{.Format "2006-01-02 15:04"}}{{else}}{{$.L.T "never"}}{{end}}</td>
+    <td class="muted">{{.CreatedAt.Format "2006-01-02 15:04"}}</td>
+    <td class="actions"><form method="post" action="/studio/tokens/{{.PublicID}}/revoke">{{$.CSRFField}}<button class="danger">{{$.L.T "Sign out"}}</button></form></td>
+  </tr>{{end}}
+  </tbody>
+</table></div>
+{{else}}
+<p class="muted">{{.L.T "No studio is signed in."}}</p>
+{{end}}
+{{end}}

@@ -347,7 +347,7 @@ func TestFileBrowser(t *testing.T) {
 	id := createApp(t, c, "Shop")
 	base := "/apps/" + id + "/files"
 
-	c.Get("/apps/"+id).AssertOK().AssertSee(base)
+	c.Get("/apps/" + id).AssertOK().AssertSee(base)
 	c.Get(base).AssertOK().AssertSee("No files yet.", "0 B of 1 GB used", `data-max="1024"`, `id="upload-words"`)
 
 	// A folder; its page has breadcrumbs and its own forms.
@@ -392,8 +392,8 @@ func TestFileBrowser(t *testing.T) {
 	// Search everywhere.
 	body, ct = multipartBody(nil, map[string][]byte{"cat.png": []byte("c")})
 	c.Do("POST", base+"/upload", body, ct).AssertRedirect()
-	c.Get(base+"?q=cat").AssertOK().AssertSee("cat.png").AssertDontSee("New folder")
-	c.Get(base+"?q=dog").AssertOK().AssertSee("No files match")
+	c.Get(base + "?q=cat").AssertOK().AssertSee("cat.png").AssertDontSee("New folder")
+	c.Get(base + "?q=dog").AssertOK().AssertSee("No files match")
 
 	// Another developer sees none of it.
 	other := developer(t, apptest.New(t, app), "bob@example.com")
@@ -416,7 +416,7 @@ func TestFilesAPIForwarding(t *testing.T) {
 	if last := fs.last(); last.Cookie != "" || last.CSRF != "" || last.Path != "/internal/v1/apps/"+id+"/files" {
 		t.Fatalf("forwarded: %+v", last)
 	}
-	c.GetJSON(api + "/files?images=1&all=1").AssertOK().AssertJSONCount("data", 1)
+	c.GetJSON(api+"/files?images=1&all=1").AssertOK().AssertJSONCount("data", 1)
 	c.PostJSON(api+"/uploads", map[string]any{"name": "big.mov", "size": 5000}).AssertCreated().AssertJSONPath("upload.method", "PUT")
 	c.PostJSON(api+"/files/"+fs.byName("a.png")["id"].(string)+"/complete", map[string]any{}).AssertOK()
 
@@ -428,7 +428,7 @@ func TestFilesAPIForwarding(t *testing.T) {
 	developer(t, apptest.New(t, app), "bob@example.com").GetJSON(api + "/files").AssertNotFound()
 
 	// The page editor's asset manager uses it.
-	c.Get("/apps/"+id+"/pages").AssertOK().AssertSee(`"files":{"api":"`+api+`"`, `"max":1024`, "uploadFile: uploadFiles")
+	c.Get("/apps/"+id+"/pages").AssertOK().AssertSee(`"files":{"api":"`+api+`"`, `"max":1024`, "files: cfg.files ?")
 }
 
 func TestFilesWithoutLunaFiles(t *testing.T) {
@@ -437,9 +437,9 @@ func TestFilesWithoutLunaFiles(t *testing.T) {
 	app := newApp(t)
 	c := developer(t, apptest.New(t, app), "ann@example.com")
 	id := createApp(t, c, "Shop")
-	c.Get("/apps/"+id+"/files").AssertStatus(http.StatusBadGateway).AssertSee("LUNA_FILES_URL")
-	c.GetJSON("/apps/"+id+"/files/api/files").AssertStatus(http.StatusBadGateway)
-	c.Get("/apps/"+id+"/pages").AssertOK().AssertSee(`"files":null`)
+	c.Get("/apps/" + id + "/files").AssertStatus(http.StatusBadGateway).AssertSee("LUNA_FILES_URL")
+	c.GetJSON("/apps/" + id + "/files/api/files").AssertStatus(http.StatusBadGateway)
+	c.Get("/apps/" + id + "/pages").AssertOK().AssertSee(`"files":null`)
 }
 
 func TestFileVersions(t *testing.T) {

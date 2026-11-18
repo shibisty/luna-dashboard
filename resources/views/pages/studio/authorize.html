@@ -1,0 +1,25 @@
+{{define "title"}}{{.L.T "Sign in to Luna Studio"}} · {{.App}}{{end}}
+{{define "content"}}
+<h1>{{.L.T "Sign in to Luna Studio"}}</h1>
+{{if .Problem}}
+<p class="alert">{{.L.T "This sign-in link is not valid:"}} <code>{{.Problem}}</code></p>
+<p class="muted">{{.L.T "Start the sign-in again from the studio."}}</p>
+{{else}}
+<form class="card" method="post" action="/studio/authorize">
+  {{.CSRFField}}
+  <input type="hidden" name="response_type" value="{{.Req.ResponseType}}">
+  <input type="hidden" name="client_id" value="{{.Req.ClientID}}">
+  <input type="hidden" name="redirect_uri" value="{{.Req.RedirectURI}}">
+  <input type="hidden" name="state" value="{{.Req.State}}">
+  <input type="hidden" name="code_challenge" value="{{.Req.Challenge}}">
+  <input type="hidden" name="code_challenge_method" value="{{.Req.Method}}">
+  <input type="hidden" name="name" value="{{.Req.Name}}">
+  <p><strong>{{.Name}}</strong> {{.L.T "on"}} <code>{{.Client}}</code> {{.L.T "asks to edit the sites of your applications and to upload images to their files, as %s." .Me.Email}}</p>
+  <p class="muted">{{.L.T "Allow it only if you started this sign-in from Luna Studio on your own computer. It cannot see or change your API keys, users or account. You can sign it out at any time in Signed-in studios."}}</p>
+  <div class="actions" style="display:flex;gap:8px">
+    <button name="decision" value="allow">{{.L.T "Allow"}}</button>
+    <button name="decision" value="deny" class="danger">{{.L.T "Deny"}}</button>
+  </div>
+</form>
+{{end}}
+{{end}}

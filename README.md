@@ -126,6 +126,43 @@ then forwards the request to luna-pages' internal API (`app/pagesapi`, `LUNA_PAG
   as items with a remove box and an empty row for a new one). Saving sends `If-Match`; a newer
   version (the editor saved meanwhile) answers 409 with the form kept.
 
+- **Export / import** (grapesjs-pages 2.5, the sidebar's ⤓ and ⤒): the site's designs as a
+  ZIP (pages, layouts, templates with their fields, the site's styles and settings; each record's
+  GrapesJS project plus the HTML and CSS a publish would send, and a preview page; no entries and
+  no field values), and such a ZIP back in: records that exist are updated (by id; a page also
+  by its address, a layout or template by its name), or everything comes in as copies.
+- **One setup.** The plugins' settings, the uploads to luna-files and the bar's texts are
+  `luna-editor.js` (`LunaEditor.mount(…)`), built by
+  [luna-studio](../../grapesjs/luna-studio) (`C:\OSPanel6\home\grapesjs\luna-studio`), which is
+  the source of the whole bundle: change the editor there and `npm run sync:dashboard`. The
+  page passes the API's address, the CSRF header, the luna-files limits and the texts in the
+  dashboard's language (`editorWords`, `editorLabels`, `editorTitles`).
+
+## Luna Studio
+
+[luna-studio](../../grapesjs/luna-studio) is the same editor on a developer's computer
+(`npx luna-studio ./site`, a Vite server at `localhost`): a site kept as a folder (the archive's
+layout), or, once signed in here, an application's site directly. Signing in is OAuth 2.0's
+authorization code with PKCE (`app/studio`), one client (`luna-studio`):
+
+- `GET /studio/authorize?response_type=code&client_id=luna-studio&redirect_uri&state&code_challenge&code_challenge_method=S256&name`
+  — signed-in developers only (others log in first and come back); a page asks them to allow
+  the studio, and its form answers with a redirect to the studio carrying a code (or
+  `error=access_denied`). Redirects only to the developer's machine
+  (`http://localhost|127.0.0.1|[::1]:<port>/…`) or the desktop app's scheme (`luna-studio:`);
+  anything else is refused on the page, without a redirect.
+- `POST /studio/token` (JSON or a form; 30 a minute per address) — the code (one use, a minute,
+  `DASHBOARD_STUDIO_CODE_TTL`), its `code_verifier` and the same `redirect_uri` give a token
+  `lst_…` (`{access_token, token_type, expires_in, developer}`); OAuth's error bodies otherwise.
+  Codes live in the process: keep one dashboard replica (as now) or sticky sessions.
+- `Authorization: Bearer lst_…` then opens `GET /studio/v1/me`, `GET /studio/v1/apps` and
+  `/studio/v1/apps/{app}/pages/api/…`, `/studio/v1/apps/{app}/files/api/…` — the editor's API and
+  the files API above, the same handlers and allow-lists, the developer taken from the token (no
+  cookies, so no CSRF token). `POST /studio/revoke` signs the calling studio out.
+- Tokens are kept as SHA-256 in `studio_tokens` and live `DASHBOARD_STUDIO_TTL` (30 days) after
+  their last use. *Studios* (`/studio/tokens`) lists the developer's signed-in studios, where
+  they are signed out.
+
 ## Files
 
 `/apps/{app}/files` is the application's drive in luna-files (`app/filesapi`, `LUNA_FILES_URL` with

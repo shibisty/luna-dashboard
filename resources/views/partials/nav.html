@@ -1,6 +1,7 @@
 {{define "nav"}}<header class="appbar"><div class="bar">
   <a class="brand" href="/">{{.App}}</a>
-  {{if .Me}}<a class="nav-link{{if .InApps}} active{{end}}" href="/apps">{{.L.T "Applications"}}</a>{{end}}
+  {{if .Me}}<a class="nav-link{{if .InApps}} active{{end}}" href="/apps">{{.L.T "Applications"}}</a>
+  <a class="nav-link" href="/studio/tokens">{{.L.T "Studios"}}</a>{{end}}
   <span class="spacer"></span>
   {{template "prefs" .}}
   {{if .Me}}

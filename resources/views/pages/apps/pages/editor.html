@@ -55,236 +55,36 @@
       status.classList.toggle('error', !!isError);
     }
     // Every call goes to the dashboard (same origin, the session cookie),
-    // which checks the CSRF header and forwards it to luna-pages.
-    var headers = function () { return { 'X-CSRF-Token': cfg.csrf }; };
-    var pages = window.grapesjsPages.default;
-    // The blueprint scripts of the open record, as tags at the end of the
-    // published HTML. luna-pages has no files: a script the settings put
-    // in a separate file goes inline.
-    async function scriptsMarkup(out) {
-      var sc = window.editor && window.editor.Scripts;
-      if (!sc || out.kind === 'site') return;
-      var e = await sc.exportPage();
-      var tags = [];
-      if (e.libraries) tags.push(e.libraries);
-      if (e.files && e.files.length) {
-        e.files.forEach(function (f) { tags.push('<script>' + String(f.code).replace(/<\/(script)/gi, '<\\/$1') + '<\/script>'); });
-      } else if (e.scripts) {
-        tags.push(e.scripts);
-      }
-      if (!tags.length) return;
-      return { html: out.html + '\n' + tags.join('\n'), css: out.css };
-    }
-    var storage = window.grapesjsStorage;
-
-    // Images in luna-files: the asset manager lists the application's public
-    // images and uploads new ones there (public, a free name when one is
-    // taken); files over the dashboard's limit go straight to the storage.
-    // Without luna-files images are embedded as base64, GrapesJS' default.
-    var files = cfg.files;
-    var fileWords = { failed: {{.L.T "Upload failed:"}}, images: {{.L.T "Only images can be used here."}} };
-    function filesCall(method, path, body, extra) {
-      var h = Object.assign({ 'Accept': 'application/json', 'X-CSRF-Token': cfg.csrf }, extra || {});
-      return fetch(files.api + path, { method: method, credentials: 'same-origin', headers: h, body: body }).then(function (r) {
-        return r.json().catch(function () { return {}; }).then(function (b) {
-          if (!r.ok) throw new Error(b.error || r.statusText);
-          return b;
-        });
-      });
-    }
-    function asset(f) { return { type: 'image', src: f.url, name: f.name, width: f.width, height: f.height, luna_file: f.id }; }
-    // The same image uploaded again is the file already there (dedupe):
-    // no "logo (2).png", nothing stored twice.
-    function sha256(file) {
-      if (!window.crypto || !crypto.subtle || file.size > 64 * 1024 * 1024) return Promise.resolve('');
-      return file.arrayBuffer().then(function (b) { return crypto.subtle.digest('SHA-256', b); }).then(function (d) {
-        return [].map.call(new Uint8Array(d), function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
-      }, function () { return ''; });
-    }
-    function uploadOne(file) {
-      if (file.size <= files.max) {
-        var fd = new FormData();
-        fd.append('visibility', 'public');
-        fd.append('rename', '1');
-        fd.append('dedupe', '1');
-        fd.append('file', file, file.name);
-        return filesCall('POST', '/files', fd);
-      }
-      var json = { 'Content-Type': 'application/json' };
-      return sha256(file).then(function (sum) {
-        var meta = { name: file.name, size: file.size, mime: file.type, visibility: 'public', rename: true, dedupe: !!sum };
-        if (sum) meta.sha256 = sum;
-        return filesCall('POST', '/uploads', JSON.stringify(meta), json);
-      }).then(function (s) {
-        if (!s.upload) return s.file; // already there
-        return fetch(s.upload.url, { method: s.upload.method, headers: s.upload.headers || {}, body: file }).then(function (r) {
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          return filesCall('POST', '/files/' + s.file.id + '/complete', '{}', json);
-        });
-      });
-    }
-    // GrapesJS calls it as the file uploader (this), with the input's or a
-    // drop's event, and clb for an image dropped on the canvas.
-    function uploadFiles(ev, clb) {
-      var self = this, dt = ev.dataTransfer, list = [].slice.call((dt ? dt.files : ev.target.files) || []);
-      var images = list.filter(function (f) { return /^image\//.test(f.type); });
-      if (!images.length) { if (list.length) say(fileWords.images, true); return; }
-      self.onUploadStart && self.onUploadStart();
-      images.reduce(function (p, f) { return p.then(function (out) { return uploadOne(f).then(function (r) { out.push(asset(r)); return out; }); }); }, Promise.resolve([]))
-        .then(function (out) {
-          var res = { data: out };
-          var have = {};
-          editor.AssetManager.getAll().forEach(function (x) { have[x.get('src')] = true; });
-          editor.AssetManager.add(out.filter(function (x) { return !have[x.src]; }));
-          self.onUploadEnd && self.onUploadEnd(res);
-          clb && clb(res);
-        }, function (e) {
-          say(fileWords.failed + ' ' + e.message, true);
-          self.onUploadError && self.onUploadError(e);
-        });
-    }
-    function loadImages(ed) {
-      filesCall('GET', '/files?images=1&all=1&limit=500').then(function (p) {
-        var have = {};
-        ed.AssetManager.getAll().forEach(function (a) { have[a.get('src')] = true; });
-        ed.AssetManager.add((p.data || []).filter(function (f) { return f.url && !have[f.url]; }).map(asset));
-      }, function (e) { say(fileWords.failed + ' ' + e.message, true); });
-    }
-
-    var editor = grapesjs.init({
+    // which checks the CSRF header and forwards it to luna-pages (the
+    // editor's API) or luna-files (images; without luna-files images are
+    // embedded as base64, GrapesJS' default).
+    var csrf = function () { return { 'X-CSRF-Token': cfg.csrf }; };
+    // GrapesJS with Luna's plugins and settings: luna-editor.js, the same
+    // setup luna-studio runs on developers' computers.
+    var editor = LunaEditor.mount({
       container: '#gjs',
-      height: '100%',
-      width: 'auto',
-      storageManager: false,
-      telemetry: false,
-      assetManager: files ? { upload: files.api + '/files', uploadFile: uploadFiles, multiUpload: true, embedAsBase64: false } : {},
-      cssIcons: cfg.icons,
-      i18n: { locale: cfg.lang, detectLocale: false, messagesAdd: (window.grapesjsLocales || {}) },
-      deviceManager: {
-        devices: [
-          { id: 'desktop', name: {{.L.T "Desktop"}}, width: '' },
-          { id: 'tablet', name: {{.L.T "Tablet"}}, width: '768px', widthMedia: '992px' },
-          { id: 'mobile', name: {{.L.T "Mobile"}}, width: '375px', widthMedia: '767px' }
-        ]
-      },
-      plugins: [
-        'grapesjs-preset-webpage',
-        'gjs-blocks-basic',
-        'grapesjs-plugin-forms',
-        'grapesjs-navbar',
-        'grapesjs-tabs',
-        'grapesjs-component-countdown',
-        'grapesjs-custom-code',
-        'grapesjs-tooltip',
-        'grapesjs-typed',
-        'grapesjs-parser-postcss',
-        'grapesjs-style-gradient',
-        'grapesjs-style-bg',
-        'grapesjs-style-filter',
-        'grapesjs-plugin-export',
-        'grapesjs-tui-image-editor',
-        // Dropbox, Google Drive, OneDrive in the asset manager; each asks
-        // for its app key once (kept in this browser). Box needs a token
-        // server, so it is not offered.
-        function (ed) {
-          var ca = window.grapesjsCloudAssets;
-          var back = function (path) { return location.origin + path; };
-          return ca.default(ed, { providers: [
-            new ca.DropboxProvider({ redirectUri: back(cfg.callbacks.dropbox) }),
-            new ca.GoogleDriveProvider(),
-            new ca.OneDriveProvider({ redirectUri: back(cfg.callbacks.microsoft) })
-          ] });
-        },
-        // Every view (Styles, Settings, Layers, Blocks, Pages, Content,
-        // Scripts…) is a tab the user can drag to the left, right or bottom
-        // zone; the layout is remembered in localStorage. Until then all
-        // tabs are on the right, as wide as the old sidebar.
-        function (ed) { return window.grapesjsSidebarTools(ed, { sizes: { right: 320 } }); },
-        window.grapesjsContextMenu.default,
-        // Web fonts from Google Fonts, Bunny, Fontsource, Fontshare; their
-        // catalogues come through the dashboard (/editor/fonts), the fonts
-        // from the CDNs. A record's fonts go into its CSS as @import.
-        function (ed) { return window.grapesjsFonts.default(ed, { proxy: cfg.fonts }); },
-        // Blueprints: page behaviour as node graphs, compiled to JavaScript.
-        window.grapesjsScripts.default,
-        // grapesjs-pages first: grapesjs-storage then leaves the templates'
-        // designs to it and keeps only their fields and the entries.
-        // A publish adds the record's blueprint scripts and their libraries
-        // (luna-pages keeps them on sites with custom_code).
-        function (ed) { return pages(ed, { remote: { url: cfg.api + '/editor', headers: headers, markup: scriptsMarkup } }); },
-        function (ed) { return storage.default(ed, { rest: { url: cfg.api + '/content', headers: headers } }); }
-      ],
-      pluginsOpts: {
-        // No jumping to the style manager on every selection: the Pages and Content panels stay open.
-        // Luna's theme (luna-theme.css), not the preset's colors.
-        'grapesjs-preset-webpage': { blocks: ['link-block', 'quote', 'text-basic'], showStylesOnChange: false, useCustomTheme: false },
-        'gjs-blocks-basic': { flexGrid: true },
-        'grapesjs-plugin-forms': { blocks: ['form', 'input', 'textarea', 'select', 'checkbox', 'radio', 'button'] },
-        'grapesjs-plugin-export': { btnLabel: {{.L.T "Export ZIP"}} },
-        // The image editor's files come from the dashboard, not uicdn.toast.com;
-        // no usage statistics to Google Analytics, no logo from uicdn.
-        'grapesjs-tui-image-editor': {
-          script: cfg.tui.script,
-          style: cfg.tui.style,
-          config: {
-            usageStatistics: false,
-            includeUI: { theme: { 'common.bi.image': 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' } }
-          }
-        }
-      }
-    });
-    window.editor = editor;
-    if (files) editor.onReady(function () { loadImages(editor); });
-    // Plugins add their CSS as they start: the theme goes after it.
-    editor.onReady(function () {
-      document.querySelectorAll('link[href*="luna-theme.css"]').forEach(function (l) { document.head.appendChild(l); });
-      // The plugins' labels and the buttons' tooltips in the dashboard's language.
-      var labels = cfg.labels || {}, bm = editor.Blocks;
-      bm.getAll().forEach(function (b) { var t = labels[b.get('label')]; if (t) b.set('label', t); });
-      bm.getCategories().forEach(function (c) { var t = labels[c.get('label') || c.id]; if (t) c.set('label', t); });
-      bm.render();
-      editor.Panels.getPanels().forEach(function (pn) {
-        pn.get('buttons').forEach(function (bt) {
-          var t = cfg.titles && cfg.titles[bt.id];
-          if (t) bt.set('attributes', Object.assign({}, bt.get('attributes'), { title: t }));
-        });
-      });
-    });
-
-    // What the plugins report, in the bar.
-    var words = { saving: {{.L.T "Saving…"}}, offline: {{.L.T "Offline: changes wait in this browser and go out when luna-pages is back."}},
-      error: {{.L.T "Saving failed; retrying. See the console."}}, conflict: {{.L.T "Changed elsewhere: resolve the conflict in the panel."}} };
-    function state(s) { if (s === 'idle') say({{.L.T "All changes saved"}}); else if (words[s]) say(words[s], s !== 'saving'); }
-    editor.on('pages-manager:remote', state);
-    editor.on('storage:state', state);
-    editor.on('pages-manager:conflict', function () { state('conflict'); });
-    // luna-pages' warnings (fields without an element, scripts a site
-    // without custom code leaves out) in the bar.
-    function warning(m) {
-      if (/does not allow custom code/.test(m)) return {{.L.T "Scripts and stylesheet links were left out: the site does not allow custom code (custom_code in the site's settings)."}};
-      var f = /^The field (.+) has no element in the template/.exec(m);
-      return f ? {{.L.T "The field %s has no element in the template." "{name}"}}.replace('{name}', f[1]) : m;
-    }
-    editor.on('pages-manager:published', function (e) {
-      var w = (e && e.warnings) || [];
-      if (w.length) say({{.L.T "Published with warnings:"}} + ' ' + w.map(warning).join(' '), true);
-      else say({{.L.T "Published"}});
+      pagesApi: cfg.api + '/editor',
+      contentApi: cfg.api + '/content',
+      headers: csrf,
+      files: cfg.files ? { api: cfg.files.api, max: cfg.files.max, headers: csrf } : null,
+      lang: cfg.lang,
+      fonts: cfg.fonts,
+      icons: cfg.icons,
+      tui: cfg.tui,
+      callbacks: cfg.callbacks,
+      words: cfg.words,
+      labels: cfg.labels,
+      titles: cfg.titles,
+      status: say
     });
 
     // Preview: the open entry, else the open page (layouts and templates
     // are not pages of the site).
     document.getElementById('luna-preview').addEventListener('click', function () {
-      var st = editor.ContentStorage && editor.ContentStorage.current();
-      if (st) return open(st.entry.id);
-      var pm = editor.PagesManager;
-      var id = pm && pm.getActiveId();
-      if (!id) return say({{.L.T "Open a page or an entry first."}}, true);
-      pm.list().then(function (list) {
-        var rec = list.filter(function (r) { return r.id === id; })[0];
-        if (!rec || (rec.kind && rec.kind !== 'page')) return say({{.L.T "Layouts, templates and the site have no preview: open a page."}}, true);
-        open(id);
+      LunaEditor.previewTarget(editor, cfg.words).then(function (t) {
+        if (t.error) return say(t.error, true);
+        window.open(cfg.pages + '/preview?id=' + encodeURIComponent(t.id), '_blank', 'noopener');
       });
-      function open(pid) { window.open(cfg.pages + '/preview?id=' + encodeURIComponent(pid), '_blank', 'noopener'); }
     });
   })();
   </script>

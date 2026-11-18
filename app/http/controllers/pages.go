@@ -89,6 +89,30 @@ func editorLabels(l *locale.Lang) map[string]string {
 	return out
 }
 
+// editorWords are the texts luna-editor.js shows itself (the status bar,
+// uploads, the preview), in the dashboard's language.
+func editorWords(l *locale.Lang) map[string]string {
+	return map[string]string{
+		"uploadFailed":      l.T("Upload failed:"),
+		"imagesOnly":        l.T("Only images can be used here."),
+		"saving":            l.T("Saving…"),
+		"offline":           l.T("Offline: changes wait in this browser and go out when luna-pages is back."),
+		"error":             l.T("Saving failed; retrying. See the console."),
+		"conflict":          l.T("Changed elsewhere: resolve the conflict in the panel."),
+		"saved":             l.T("All changes saved"),
+		"noCustomCode":      l.T("Scripts and stylesheet links were left out: the site does not allow custom code (custom_code in the site's settings)."),
+		"fieldNoElement":    l.T("The field %s has no element in the template.", "{name}"),
+		"publishedWarnings": l.T("Published with warnings:"),
+		"published":         l.T("Published"),
+		"openFirst":         l.T("Open a page or an entry first."),
+		"noPreview":         l.T("Layouts, templates and the site have no preview: open a page."),
+		"exportZip":         l.T("Export ZIP"),
+		"desktop":           l.T("Desktop"),
+		"tablet":            l.T("Tablet"),
+		"mobile":            l.T("Mobile"),
+	}
+}
+
 func editorTitles(l *locale.Lang) map[string]string {
 	out := make(map[string]string, len(buttonTitles))
 	for id, s := range buttonTitles {
@@ -126,6 +150,9 @@ var editorScripts = []string{
 	"grapesjs-scripts.js",
 	"grapesjs-pages.js",
 	"grapesjs-storage.js",
+	// The setup of them all (luna-studio's src/editor): the same editor
+	// luna-studio runs on developers' computers.
+	"luna-editor.js",
 }
 
 // The TOAST UI image editor, which grapesjs-tui-image-editor loads when it
@@ -176,6 +203,7 @@ func (h Pages) Editor(c *web.Ctx) error {
 		// locale covers the rest; plugins without one stay English).
 		"labels":   editorLabels(l),
 		"titles":   editorTitles(l),
+		"words":    editorWords(l),
 		"name":     a.Name,
 		"api":      pagesURL(a) + "/api",
 		"pages":    pagesURL(a),

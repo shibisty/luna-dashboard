@@ -101,9 +101,9 @@
     {
       "file": "grapesjs-pages.js",
       "package": "grapesjs-pages",
-      "version": "2.4.0",
+      "version": "2.5.0",
       "source": "github.com/shibisty/grapesjs-pages",
-      "sha256": "162d7d111da23e5d2bc2d2b58c26a2bd160a129ca7ef023e1dd2736ab926a45e"
+      "sha256": "9921d7a91428eb47dec496bbb29721edb3f396a020f6d64854ea0510ebe70677"
     },
     {
       "file": "grapesjs-parser-postcss.js",
@@ -209,6 +209,13 @@
       "version": "0.1.13",
       "source": "npm",
       "sha256": "326c23e018693a03f0636286aa7b419e27eaa3a6e94e4aceef62e94332229563"
+    },
+    {
+      "file": "luna-editor.js",
+      "package": "luna-studio",
+      "version": "0.1.0",
+      "source": "ours: luna-studio (src/editor), npm run build:editor",
+      "sha256": "1e25b730e74c7e776b688837964711319e46f7a591a425a9a17b0bbb65dfb098"
     },
     {
       "file": "luna-theme.css",

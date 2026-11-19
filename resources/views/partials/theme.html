@@ -21,12 +21,15 @@
     --divider: rgba(0,0,0,.12); --hover: rgba(0,0,0,.02);
     --bg: #f5f5f5; --paper: #fff; --table-head: #fafafa; --code-bg: rgba(0,0,0,.06);
     --field-bg: transparent; --field-border: rgba(0,0,0,.23);
-    --appbar: #1976d2; --appbar-text: #fff;
+    --hover-strong: rgba(0,0,0,.04); --primary-selected: rgba(25,118,210,.08); --paper-raised: #fff;
+    --success-bg: #edf7ed; --success-text: #1e4620; --warn-bg: #fff4e5; --warn-text: #663c00;
     --alert-error-bg: #fdeded; --alert-error-text: #5f2120;
     --alert-info-bg: #e5f6fd; --alert-info-text: #014361;
     --shadow-1: 0 2px 1px -1px rgba(0,0,0,.2), 0 1px 1px 0 rgba(0,0,0,.14), 0 1px 3px 0 rgba(0,0,0,.12);
     --shadow-2: 0 3px 1px -2px rgba(0,0,0,.2), 0 2px 2px 0 rgba(0,0,0,.14), 0 1px 5px 0 rgba(0,0,0,.12);
     --shadow-4: 0 2px 4px -1px rgba(0,0,0,.2), 0 4px 5px 0 rgba(0,0,0,.14), 0 1px 10px 0 rgba(0,0,0,.12);
+    --shadow-8: 0 5px 5px -3px rgba(0,0,0,.2), 0 8px 10px 1px rgba(0,0,0,.14), 0 3px 14px 2px rgba(0,0,0,.12);
+    --shadow-24: 0 11px 15px -7px rgba(0,0,0,.2), 0 24px 38px 3px rgba(0,0,0,.14), 0 9px 46px 8px rgba(0,0,0,.12);
   }
   /* Dark: chosen, or the system's when the theme is "system". */
   [data-theme="dark"] { {{template "theme-dark"}} }
@@ -43,10 +46,13 @@
     --divider: rgba(255,255,255,.12); --hover: rgba(255,255,255,.03);
     --bg: #121212; --paper: #1e1e1e; --table-head: #242424; --code-bg: rgba(255,255,255,.08);
     --field-bg: transparent; --field-border: rgba(255,255,255,.23);
-    --appbar: #272727; --appbar-text: #fff;
+    --hover-strong: rgba(255,255,255,.08); --primary-selected: rgba(144,202,249,.16); --paper-raised: #2b2b2b;
+    --success-bg: #0c130d; --success-text: #cce8cd; --warn-bg: #191207; --warn-text: #ffe2b7;
     --alert-error-bg: #160b0b; --alert-error-text: #f4c7c7;
     --alert-info-bg: #071318; --alert-info-text: #b8e7fb;
     --shadow-1: 0 2px 1px -1px rgba(0,0,0,.4), 0 1px 1px 0 rgba(0,0,0,.28), 0 1px 3px 0 rgba(0,0,0,.24);
     --shadow-2: 0 3px 1px -2px rgba(0,0,0,.4), 0 2px 2px 0 rgba(0,0,0,.28), 0 1px 5px 0 rgba(0,0,0,.24);
     --shadow-4: 0 2px 4px -1px rgba(0,0,0,.4), 0 4px 5px 0 rgba(0,0,0,.28), 0 1px 10px 0 rgba(0,0,0,.24);
+    --shadow-8: 0 5px 5px -3px rgba(0,0,0,.4), 0 8px 10px 1px rgba(0,0,0,.28), 0 3px 14px 2px rgba(0,0,0,.24);
+    --shadow-24: 0 11px 15px -7px rgba(0,0,0,.4), 0 24px 38px 3px rgba(0,0,0,.28), 0 9px 46px 8px rgba(0,0,0,.24);
 {{end}}

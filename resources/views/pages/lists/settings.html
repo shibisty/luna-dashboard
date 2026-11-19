@@ -1,0 +1,98 @@
+{{define "title"}}{{.L.T "Settings"}} · {{.App}}{{end}}
+{{define "content"}}
+<div class="page-head">
+  <div><h1>{{.L.T "Settings"}}</h1><div class="sub">{{.L.T "Your profile, your projects and their API keys."}}</div></div>
+</div>
+{{with .Notice}}<p class="alert info" role="status">{{.}}</p>{{end}}
+
+<section class="settings" id="profile">
+  <h2>{{.L.T "Profile"}}</h2>
+  <form class="card wide" method="post" action="/settings/profile">
+    {{.CSRFField}}
+    <div class="settings-grid">
+      <div class="dialog-form" style="padding:0">
+        <label>{{.L.T "Your name"}}<input name="name" value="{{.Profile.Name}}" maxlength="100" required autocomplete="name">{{with .Errors}}{{template "error" index . "name"}}{{end}}</label>
+        <label>{{.L.T "Email"}}<input name="email" type="email" value="{{.Profile.Email}}" maxlength="254" required autocomplete="email">{{with .Errors}}{{template "error" index . "email"}}{{end}}</label>
+      </div>
+      <fieldset>
+        <legend>{{.L.T "New password"}} <span class="muted">{{.L.T "leave empty to keep the current one"}}</span></legend>
+        <label>{{.L.T "Current password"}}<input name="current_password" type="password" maxlength="200" autocomplete="current-password">{{with .Errors}}{{template "error" index . "current_password"}}{{end}}</label>
+        <label>{{.L.T "New password"}}<input name="password" type="password" minlength="8" maxlength="200" autocomplete="new-password">{{with .Errors}}{{template "error" index . "password"}}{{end}}</label>
+        <label>{{.L.T "Repeat the new password"}}<input name="password_confirmation" type="password" maxlength="200" autocomplete="new-password">{{with .Errors}}{{template "error" index . "password_confirmation"}}{{end}}</label>
+      </fieldset>
+    </div>
+    <div><button>{{.L.T "Save"}}</button></div>
+  </form>
+  <p class="muted">{{icon "devices"}} <a href="/studio/tokens">{{.L.T "Signed-in studios"}}</a> — {{.L.T "luna-studio on your computers that can edit your projects."}}</p>
+</section>
+
+<section class="settings" id="projects">
+  <div class="page-head"><h2>{{.L.T "Projects"}}</h2><button type="button" data-dialog="new-project">{{icon "add"}}{{.L.T "New project"}}</button></div>
+  {{if .ProjectRows}}
+  <div class="data"><div class="table-wrap"><table data-search>
+    <thead><tr><th>{{.L.T "Name"}}</th><th>{{.L.T "Project ID"}}</th><th>{{.L.T "API keys"}}</th><th>{{.L.T "Created"}}</th><th class="actions"></th></tr></thead>
+    <tbody>
+    {{range .ProjectRows}}
+    <tr>
+      <td class="name"><span class="dot small">{{initial .Name}}</span> <a href="/apps/{{.PublicID}}">{{.Name}}</a></td>
+      <td><code>{{.PublicID}}</code> <button type="button" class="link" data-copy="{{.PublicID}}" data-copied="{{$.L.T "Copied"}}">{{$.L.T "Copy"}}</button></td>
+      <td>{{.Keys}}</td>
+      <td class="muted">{{.CreatedAt.Format "2006-01-02"}}</td>
+      <td class="actions"><a class="icon-btn small" href="/apps/{{.PublicID}}" title="{{$.L.T "Edit"}}" aria-label="{{$.L.T "Edit"}}">{{icon "edit"}}</a></td>
+    </tr>
+    {{end}}
+    <tr class="none" hidden><td colspan="5">{{.L.T "Nothing matches."}}</td></tr>
+    </tbody>
+  </table></div></div>
+  {{else}}{{template "no-projects" .}}{{end}}
+</section>
+
+{{if .Projects}}
+<section class="settings" id="keys">
+  <div class="page-head"><div><h2>{{.L.T "API keys"}}</h2><div class="sub">{{if .Filtered}}{{.L.T "The keys of %s." .Filtered.Name}}{{else}}{{.L.T "The keys of every project."}}{{end}} {{.L.T "Server keys are secret; browser keys work on the allowed origins only."}}</div></div>
+    <button type="button" data-dialog="new-key">{{icon "add"}}{{.L.T "New API key"}}</button></div>
+  <div class="data"><div class="table-wrap"><table data-search>
+    {{template "list-head" .}}
+    <tbody>
+    {{range .Keys}}
+    <tr>
+      <td class="name">{{with .Name}}{{.}}{{else}}<span class="muted">{{$.L.T "untitled"}}</span>{{end}}<span class="muted"><code>{{.Hint}}</code></span></td>
+      <td>{{template "project-chip" .Project}}</td>
+      <td><span class="badge">{{$.L.T .Kind}}</span></td>
+      <td>{{range .Scopes}}<code>{{.}}</code> {{end}}</td>
+      <td class="muted">{{with .LastUsedAt}}{{.Format "2006-01-02 15:04"}}{{else}}{{$.L.T "never"}}{{end}}</td>
+      <td class="muted">{{.CreatedAt.Format "2006-01-02"}}</td>
+      <td class="actions"><span class="row-actions">
+        <a class="icon-btn small" href="/apps/{{.Project.PublicID}}#keys" title="{{$.L.T "Edit"}}" aria-label="{{$.L.T "Edit"}}">{{icon "edit"}}</a>
+        <form method="post" action="/apps/{{.Project.PublicID}}/keys/{{.PublicID}}/revoke" class="inline" onsubmit="return confirm(this.dataset.ask)" data-ask="{{$.L.T "Revoke this key? Requests with it stop working at once."}}">{{$.CSRFField}}<button class="icon-btn small danger" title="{{$.L.T "Revoke"}}" aria-label="{{$.L.T "Revoke"}}">{{icon "close"}}</button></form>
+      </span></td>
+    </tr>
+    {{end}}
+    <tr class="none" {{if .Keys}}hidden{{end}}><td colspan="{{len .Cols}}">{{if or .Filtering .Keys}}{{.L.T "Nothing matches."}}{{else}}{{.L.T "No API keys yet."}}{{end}}</td></tr>
+    </tbody>
+  </table></div></div>
+</section>
+
+<dialog id="new-key" aria-labelledby="new-key-title">
+  <form method="post" action="/apps/{{if .KeyProject}}{{.KeyProject}}{{else}}{{(index .Projects 0).PublicID}}{{end}}/keys" class="dialog-form">
+    {{.CSRFField}}
+    <h2 id="new-key-title">{{.L.T "New API key"}}</h2>
+    <label>{{.L.T "Project"}}
+      <select data-action aria-label="{{.L.T "Project"}}">{{range .Projects}}<option data-action="/apps/{{.PublicID}}/keys" {{if eq .PublicID $.KeyProject}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+    <label><span>{{.L.T "Name"}} <span class="muted">{{.L.T "optional, e.g. \"production backend\""}}</span></span><input name="name" maxlength="100"></label>
+    <fieldset>
+      <legend>{{.L.T "Kind"}}</legend>
+      <label><input type="radio" name="kind" value="server" checked><span><strong>{{.L.T "Server"}}</strong> <span class="muted">{{.L.T "secret; for your backend; any scope"}}</span></span></label>
+      <label><input type="radio" name="kind" value="browser"><span><strong>{{.L.T "Browser"}}</strong> <span class="muted">{{.L.T "public; for web pages on the allowed origins; auth:login, pages:read and files:read only"}}</span></span></label>
+    </fieldset>
+    <fieldset>
+      <legend>{{.L.T "Scopes"}}</legend>
+      {{range .Scopes}}<label><input type="checkbox" name="scopes" value="{{.Scope}}" {{if .Checked}}checked{{end}}><span><code>{{.Scope}}</code> <span class="muted">{{$.L.T .Description}}</span></span></label>{{end}}
+    </fieldset>
+    <label><span>{{.L.T "Allowed origins"}} <span class="muted">{{.L.T "browser keys: one per line, e.g. https://app.example"}}</span></span><textarea name="origins"></textarea></label>
+    <label><span>{{.L.T "Allowed networks"}} <span class="muted">{{.L.T "optional: addresses or CIDRs, one per line; empty allows any"}}</span></span><textarea name="ips"></textarea></label>
+    <div class="dialog-actions"><button type="button" class="text" data-close>{{.L.T "Cancel"}}</button><button>{{.L.T "Create key"}}</button></div>
+  </form>
+</dialog>
+{{end}}
+{{end}}

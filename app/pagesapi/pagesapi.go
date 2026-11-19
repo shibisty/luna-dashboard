@@ -220,6 +220,31 @@ func (c *Client) Forward(w http.ResponseWriter, r *http.Request, app, path strin
 	return err
 }
 
+/* ---------------- the lists ---------------- */
+
+// Page is a page of the site as the editor lists it (no project, no values).
+type Page struct {
+	ID          string     `json:"id"`
+	Name        string     `json:"name"`
+	Slug        string     `json:"slug"`
+	PageKind    string     `json:"page_kind"` // free, entry
+	Status      string     `json:"status"`    // draft, published, changed…
+	TemplateID  *string    `json:"template_id"`
+	Version     int64      `json:"version"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+	PublishedAt *time.Time `json:"published_at"`
+}
+
+// Pages lists the site's pages (the editor's list: free pages and entries).
+func (c *Client) Pages(ctx context.Context, app string) ([]Page, error) {
+	var out struct {
+		Items []Page `json:"items"`
+	}
+	_, err := c.do(ctx, http.MethodGet, base(app)+"/editor/pages", nil, 0, &out)
+	return out.Items, err
+}
+
 /* ---------------- entries, for the quick forms ---------------- */
 
 // Templates lists the templates with their fields.

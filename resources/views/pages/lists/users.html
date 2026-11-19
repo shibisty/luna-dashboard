@@ -1,0 +1,45 @@
+{{define "title"}}{{.L.T "Users"}} · {{.App}}{{end}}
+{{define "content"}}
+<div class="page-head">
+  <div><h1>{{.L.T "Users"}}</h1><div class="sub">{{.L.T "The people who sign in to your projects (luna-auth)."}}</div></div>
+  <div class="tools">{{if .Projects}}<button type="button" data-dialog="new-user">{{icon "add"}}{{.L.T "New user"}}</button>{{end}}</div>
+</div>
+{{if not .Projects}}{{template "no-projects" .}}{{else}}
+{{template "list-problems" .}}
+<div class="data">
+  {{template "list-filters-open" .}}
+  {{template "select" (dict "name" "verified" "label" (.L.T "Email confirmed") "options" .VerifiedOptions)}}
+  {{template "list-filters-close" .}}
+  <div class="table-wrap"><table data-search>
+    {{template "list-head" .}}
+    <tbody>
+    {{range .Rows}}
+    <tr>
+      <td class="name"><a href="/apps/{{.Project.PublicID}}/users/{{.ID}}">{{.Email}}</a></td>
+      <td>{{with .Name}}{{.}}{{else}}<span class="muted">—</span>{{end}}</td>
+      <td>{{if .EmailVerified}}<span class="chip ok">{{$.L.T "Confirmed"}}</span>{{else}}<span class="chip">{{$.L.T "Not confirmed"}}</span>{{end}}</td>
+      <td>{{template "project-chip" .Project}}</td>
+      <td class="muted">{{.CreatedAt.Format "2006-01-02 15:04"}}</td>
+      <td class="actions"><a class="icon-btn small" href="/apps/{{.Project.PublicID}}/users/{{.ID}}" title="{{$.L.T "Edit"}}" aria-label="{{$.L.T "Edit"}}">{{icon "edit"}}</a></td>
+    </tr>
+    {{end}}
+    <tr class="none" {{if .Rows}}hidden{{end}}><td colspan="{{len .Cols}}">{{if or .Filtering .Rows}}{{.L.T "Nothing matches."}}{{else}}{{.L.T "No users yet."}}{{end}}</td></tr>
+    </tbody>
+  </table></div>
+  {{template "list-pager" .}}
+</div>
+<dialog id="new-user" aria-labelledby="new-user-title">
+  <form method="post" action="/apps/{{if .Project}}{{.Project.PublicID}}{{else}}{{(index .Projects 0).PublicID}}{{end}}/users" class="dialog-form">
+    {{.CSRFField}}
+    <h2 id="new-user-title">{{.L.T "New user"}}</h2>
+    {{if not .Project}}<label>{{.L.T "Project"}}
+      <select data-action aria-label="{{.L.T "Project"}}">{{range .Projects}}<option data-action="/apps/{{.PublicID}}/users">{{.Name}}</option>{{end}}</select></label>{{end}}
+    <label>{{.L.T "Email"}}<input name="email" type="email" maxlength="254" required></label>
+    <label><span>{{.L.T "Username"}} <span class="muted">{{.L.T "optional"}}</span></span><input name="username" maxlength="32"></label>
+    <label>{{.L.T "Password"}}<input name="password" type="password" minlength="8" maxlength="200" required autocomplete="new-password"></label>
+    <label class="check"><input type="checkbox" name="email_verified" value="1"> {{.L.T "The email is confirmed"}}</label>
+    <div class="dialog-actions"><button type="button" class="text" data-close>{{.L.T "Cancel"}}</button><button>{{.L.T "Create"}}</button></div>
+  </form>
+</dialog>
+{{end}}
+{{end}}

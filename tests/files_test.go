@@ -177,7 +177,8 @@ func (f *fakeFiles) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		folder := strOrNil(r.URL.Query().Get("folder_id"))
 		q := r.URL.Query().Get("q")
 		for _, v := range f.files {
-			if (q != "" && strings.Contains(v["name"].(string), q) && folder == nil) || (q == "" && v["folder_id"] == folder) {
+			all := r.URL.Query().Get("all") == "1" && folder == nil && (q == "" || strings.Contains(v["name"].(string), q))
+			if all || (q != "" && strings.Contains(v["name"].(string), q) && folder == nil) || (q == "" && v["folder_id"] == folder) {
 				if r.URL.Query().Get("images") == "1" && !strings.HasPrefix(v["mime"].(string), "image/") {
 					continue
 				}

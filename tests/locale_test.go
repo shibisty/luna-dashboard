@@ -66,7 +66,7 @@ func TestLanguageAndTheme(t *testing.T) {
 			}
 		}
 		c.WithHeader("Accept-Language", "en").Get("/login").
-			AssertSee(`<html lang="ru" data-theme="dark">`, `content="dark"`, "Войти", `aria-current="true">RU`)
+			AssertSee(`<html lang="ru" data-theme="dark">`, `content="dark"`, "Войти", `aria-checked="true" href="/prefs?lang=ru`)
 		c.Get("/prefs?lang=en&theme=light&back=/").AssertRedirect("/")
 		c.Get("/login").AssertSee(`<html lang="en" data-theme="light">`, "Log in")
 	})
@@ -95,7 +95,7 @@ func TestLanguageAndTheme(t *testing.T) {
 		c := developer(t, apptest.New(t, app), "lang@example.com")
 		id := createApp(t, c, "Магазин")
 		c = c.WithHeader("Accept-Language", "ru")
-		c.Get("/apps").AssertSee("Приложения", "Новое приложение", "Магазин", "Выйти")
+		c.Get("/apps").AssertSee("Проекты", "Новый проект", "Магазин", "Выйти", "Все проекты", "Страницы", "Формы")
 		c.Get("/apps/"+id).AssertSee("API-ключи", "Настройки", "Удалить Магазин", "back=%2fapps%2f"+id)
 		c.Get("/apps/"+id+"/keys/new").AssertSee("Новый API-ключ", "Регистрация, вход и выход пользователей, сброс паролей")
 		c.Post("/apps/"+id+"/keys", url.Values{"kind": {"browser"}, "scopes": {"auth:login"}}).AssertUnprocessable().
@@ -104,7 +104,7 @@ func TestLanguageAndTheme(t *testing.T) {
 
 	t.Run("error pages in the dashboard's look", func(t *testing.T) {
 		c := developer(t, apptest.New(t, app), "errors@example.com").WithHeader("Accept", "text/html").WithHeader("Accept-Language", "ru")
-		c.Get("/apps/nope").AssertNotFound().AssertSee(`data-theme="system"`, "Не найдено", "Приложения")
+		c.Get("/apps/nope").AssertNotFound().AssertSee(`data-theme="system"`, "Не найдено", "Проекты")
 		apptest.New(t, app).WithHeader("Accept", "application/json").Get("/apps/nope/pages/api/editor").
 			AssertStatus(401)
 	})

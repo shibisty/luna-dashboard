@@ -24,6 +24,7 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 	pg := controllers.Pages{App: app}
 	fl := controllers.Files{App: app}
 	st := controllers.Studio{App: app}
+	ls := controllers.Lists{App: app, Keeper: keeper}
 	// The page editor's bundle: public, cached by hash.
 	app.Router.Get("/assets/editor/{file}", controllers.EditorAsset).Name("assets.editor")
 	// The font catalogues for the editor's grapesjs-fonts (their APIs send
@@ -48,6 +49,16 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 		r.Get("/", home.Index).Name("home")
 		r.Get("/dashboard", home.Dashboard, au.Require()).Name("dashboard")
 		r.Get("/prefs", controllers.Prefs).Name("prefs")
+		// The sidebar's project (a cookie; "" = all projects).
+		r.Get("/project", controllers.SelectProject, au.Require()).Name("project")
+
+		// The sidebar's sections: tables over one project or all of them.
+		r.Get("/pages", ls.Pages, au.Require()).Name("pages")
+		r.Get("/forms", ls.Forms, au.Require()).Name("forms")
+		r.Get("/files", ls.Files, au.Require()).Name("files")
+		r.Get("/users", ls.Users, au.Require()).Name("users")
+		r.Get("/settings", ls.Settings, au.Require()).Name("settings")
+		r.Post("/settings/profile", ls.UpdateProfile, au.Require())
 
 		r.Get("/login", login.ShowLogin, au.Guest()).Name("login")
 		r.Post("/login", login.Login, au.Guest(), au.Throttle(5, time.Minute))

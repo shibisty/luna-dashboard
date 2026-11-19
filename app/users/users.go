@@ -61,6 +61,15 @@ func (s *Service) Register(ctx context.Context, name, email, password string) (*
 	return u, nil
 }
 
+// ByID returns the user, or orm.ErrNotFound.
+func (s *Service) ByID(ctx context.Context, id int64) (*models.User, error) {
+	repo, err := s.repo()
+	if err != nil {
+		return nil, err
+	}
+	return repo.Find(ctx, id)
+}
+
 // ByEmail returns the user with the email, or orm.ErrNotFound.
 func (s *Service) ByEmail(ctx context.Context, email string) (*models.User, error) {
 	repo, err := s.repo()
@@ -68,6 +77,53 @@ func (s *Service) ByEmail(ctx context.Context, email string) (*models.User, erro
 		return nil, err
 	}
 	return repo.Where("email", "=", strings.ToLower(strings.TrimSpace(email))).First(ctx)
+}
+
+// ErrWrongPassword is returned by UpdateProfile for a wrong current password.
+var ErrWrongPassword = errors.New("the current password is wrong")
+
+// Profile is a change of a developer's profile: a new password only when
+// Password is set, and only with the right Current one.
+type Profile struct {
+	Name, Email       string
+	Current, Password string
+}
+
+// UpdateProfile changes the name, the email and, with the current
+// password, the password.
+func (s *Service) UpdateProfile(ctx context.Context, id int64, p Profile) (*models.User, error) {
+	repo, err := s.repo()
+	if err != nil {
+		return nil, err
+	}
+	u, err := repo.Find(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	email := strings.ToLower(strings.TrimSpace(p.Email))
+	if email != u.Email {
+		if taken, err := repo.Where("email", "=", email).Exists(ctx); err != nil {
+			return nil, err
+		} else if taken {
+			return nil, ErrEmailTaken
+		}
+	}
+	if p.Password != "" {
+		if ok, err := passwordhash.Verify(p.Current, u.Password); err != nil || !ok {
+			return nil, ErrWrongPassword
+		}
+		hash, err := passwordhash.Hash(p.Password)
+		if err != nil {
+			return nil, err
+		}
+		u.Password = hash
+	}
+	u.Name = strings.TrimSpace(p.Name)
+	u.Email = email
+	if err := repo.Update(ctx, u); err != nil {
+		return nil, err
+	}
+	return u, nil
 }
 
 // Identity is the passport identity of a user.

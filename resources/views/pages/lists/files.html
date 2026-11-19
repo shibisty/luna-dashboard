@@ -1,0 +1,40 @@
+{{define "title"}}{{.L.T "Files"}} · {{.App}}{{end}}
+{{define "content"}}
+<div class="page-head">
+  <div><h1>{{.L.T "Files"}}</h1><div class="sub">{{if .Project}}{{.L.T "Every file of %s, from all its folders." .Project.Name}}{{else}}{{.L.T "Every file of every project, from all folders."}}{{end}}</div></div>
+  <div class="tools">{{if .Project}}<a class="btn" href="/apps/{{.Project.PublicID}}/files">{{icon "upload"}}{{.L.T "Upload and folders"}}</a>{{else if .Projects}}
+    <div class="menu-wrap"><button type="button" data-menu aria-haspopup="menu" aria-expanded="false">{{icon "upload"}}{{.L.T "Upload and folders"}}</button>
+      <div class="menu right" role="menu" hidden>{{range .Projects}}<a role="menuitem" href="/apps/{{.PublicID}}/files"><span class="dot small">{{initial .Name}}</span>{{.Name}}</a>{{end}}</div></div>{{end}}</div>
+</div>
+{{if not .Projects}}{{template "no-projects" .}}{{else}}
+{{template "list-problems" .}}
+<div class="data">
+  {{template "list-filters-open" .}}
+  {{template "select" (dict "name" "type" "label" (.L.T "Type") "options" .TypeOptions)}}
+  {{template "select" (dict "name" "visibility" "label" (.L.T "Access") "options" .VisibilityOptions)}}
+  {{template "list-filters-close" .}}
+  <div class="table-wrap"><table class="files" data-search>
+    {{template "list-head" .}}
+    <tbody>
+    {{range .Rows}}
+    <tr>
+      <td class="thumb">{{if and .IsImage .URL}}<img src="{{.URL}}" alt="" loading="lazy" decoding="async">{{else}}<span class="icon file" aria-hidden="true"></span>{{end}}</td>
+      <td class="name"><a href="/apps/{{.Project.PublicID}}/files/file/{{.ID}}">{{.Name}}</a></td>
+      <td class="muted">{{.Mime}}</td>
+      <td>{{size .Size $.L}}</td>
+      <td>{{if .Public}}<span class="chip">{{$.L.T "Public"}}</span>{{else}}<span class="chip warn">{{$.L.T "Private"}}</span>{{end}}</td>
+      <td>{{template "project-chip" .Project}}</td>
+      <td class="muted">{{.UpdatedAt.Format "2006-01-02 15:04"}}</td>
+      <td class="actions"><span class="row-actions">
+        <a class="icon-btn small" href="/apps/{{.Project.PublicID}}/files/file/{{.ID}}/open" target="_blank" rel="noopener" title="{{$.L.T "Open"}}" aria-label="{{$.L.T "Open"}}">{{icon "open_in_new"}}</a>
+        <a class="icon-btn small" href="/apps/{{.Project.PublicID}}/files/file/{{.ID}}" title="{{$.L.T "Edit"}}" aria-label="{{$.L.T "Edit"}}">{{icon "edit"}}</a>
+      </span></td>
+    </tr>
+    {{end}}
+    <tr class="none" {{if .Rows}}hidden{{end}}><td colspan="{{len .Cols}}">{{if or .Filtering .Rows}}{{.L.T "Nothing matches."}}{{else}}{{.L.T "No files yet."}}{{end}}</td></tr>
+    </tbody>
+  </table></div>
+  {{template "list-pager" .}}
+</div>
+{{end}}
+{{end}}

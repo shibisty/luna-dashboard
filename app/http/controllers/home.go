@@ -12,6 +12,7 @@ import (
 	"fullstack-validation"
 	"fullstack/web"
 
+	"luna-dashboard/app/apps"
 	"luna-dashboard/app/locale"
 )
 
@@ -29,6 +30,8 @@ func page(app *fullstack.App, c *web.Ctx, extra map[string]any) map[string]any {
 	if u, ok := auth.User(c); ok {
 		data["User"] = u
 		data["Me"] = u
+		data["Initials"] = initials(u.Name, u.Email)
+		shell(app, c, l, data)
 	}
 	for k, v := range extra {
 		switch v := v.(type) {
@@ -45,6 +48,51 @@ func page(app *fullstack.App, c *web.Ctx, extra map[string]any) map[string]any {
 		}
 	}
 	return data
+}
+
+// shell adds the frame's data for a signed-in developer: the projects,
+// the current one, the sidebar's sections, the top bar's search.
+func shell(app *fullstack.App, c *web.Ctx, l *locale.Lang, data map[string]any) {
+	path := c.R.URL.Path
+	section := sectionOf(path)
+	data["Section"] = section
+	if ck, err := c.R.Cookie(SidebarCookie); err == nil && ck.Value == "mini" {
+		data["Mini"] = true
+	}
+	if svc, err := fullstack.Make[*apps.Service](app); err == nil {
+		if uid, err := userID(c); err == nil {
+			if list, err := svc.AppsOf(c.Context(), uid); err == nil {
+				data["Projects"] = list
+				if p := currentProject(c.R, list); p != nil {
+					data["Project"] = p
+				}
+			}
+		}
+	}
+	links := make([]SectionLink, len(sections))
+	for i, s := range sections {
+		links[i] = SectionLink{Key: s.Key, Path: s.Path, Title: l.T(s.Title), Icon: s.Icon, Active: s.Key == section}
+	}
+	data["Sections"] = links
+	s, ok := searchOf[section]
+	if !ok {
+		s = searchOf["pages"]
+	}
+	s.Placeholder = l.T(s.Placeholder)
+	s.Query = c.Query("q")
+	s.Keep = map[string]string{}
+	// On a project's own pages the search stays in that project.
+	if id := appInPath(path); id != "" {
+		switch section {
+		case "users":
+			s.Action = "/apps/" + id + "/users"
+		case "forms":
+			s.Action = "/apps/" + id + "/pages/entries"
+		case "pages", "files":
+			s.Keep["project"] = id
+		}
+	}
+	data["Search"] = s
 }
 
 // backURL is where /prefs returns to: this page, or for a form that was
@@ -92,8 +140,8 @@ type Home struct{ App *fullstack.App }
 // Index is the home page.
 func (h Home) Index(c *web.Ctx) error { return c.HTML(200, "pages/home", page(h.App, c, nil)) }
 
-// Dashboard is where logged-in developers land: their applications.
-func (h Home) Dashboard(c *web.Ctx) error { return c.Redirect(0, "/apps") }
+// Dashboard is where logged-in developers land: the pages of their sites.
+func (h Home) Dashboard(c *web.Ctx) error { return c.Redirect(0, "/pages") }
 
 // Errors answers a browser's page request that failed with an error page
 // in the dashboard's look and language; JSON clients (the editor's API

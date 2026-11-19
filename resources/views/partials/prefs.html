@@ -1,20 +1,4 @@
-{{define "nav"}}<header class="appbar"><div class="bar">
-  <a class="brand" href="/">{{.App}}</a>
-  {{if .Me}}<a class="nav-link{{if .InApps}} active{{end}}" href="/apps">{{.L.T "Applications"}}</a>
-  <a class="nav-link" href="/studio/tokens">{{.L.T "Studios"}}</a>{{end}}
-  <span class="spacer"></span>
-  {{template "prefs" .}}
-  {{if .Me}}
-  <span class="who" title="{{.Me.Email}}">{{.Me.Name}}</span>
-  <form method="post" action="/logout">{{.CSRFField}}<button>{{.L.T "Log out"}}</button></form>
-  {{else}}
-  <a class="nav-link" href="/login">{{.L.T "Log in"}}</a>
-  <a class="nav-link" href="/register">{{.L.T "Register"}}</a>
-  {{end}}
-</div></header>{{end}}
-
-{{/* The language and the theme: links to /prefs, which keeps the choice in
-     a cookie and comes back here. */}}
+{{/* The editor's bar: the language and the theme as toggles. */}}
 {{define "prefs"}}
 <nav class="toggle" aria-label="{{.L.T "Language"}}">
   {{range .Langs}}<a href="/prefs?lang={{.Code}}&amp;back={{$.Back}}" lang="{{.Code}}" title="{{.Name}}" aria-current="{{if eq .Code $.Lang.Code}}true{{else}}false{{end}}">{{.Code | upper}}</a>{{end}}

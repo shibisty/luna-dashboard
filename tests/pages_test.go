@@ -26,9 +26,10 @@ const pagesToken = "pages-internal-token"
 type fakePages struct {
 	mu          sync.Mutex
 	calls       []fakeCall
-	templates   map[string]map[string]any // id → template
-	entries     map[string]map[string]any // id → entry
-	publishFail map[string][]string       // next publish answers 422 with these errors
+	templates   map[string]map[string]any   // id → template
+	entries     map[string]map[string]any   // id → entry
+	publishFail map[string][]string         // next publish answers 422 with these errors
+	pages       map[string][]map[string]any // app id → the editor's list of pages
 }
 
 type fakeCall struct {
@@ -83,6 +84,12 @@ func (f *fakePages) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return true
 	}
 	switch {
+	case path == "editor/pages" && r.Method == "GET" && f.pages != nil:
+		items := f.pages[parts[0]]
+		if items == nil {
+			items = []map[string]any{}
+		}
+		reply(w, 200, map[string]any{"items": items})
 	case strings.HasPrefix(path, "editor/"):
 		w.Header().Set("ETag", `"3"`)
 		reply(w, 200, map[string]any{"forwarded": path, "body": json.RawMessage(orNull(body))})

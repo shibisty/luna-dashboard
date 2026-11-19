@@ -1,0 +1,54 @@
+{{/* Pieces of the sections' tables (pages/lists/*). */}}
+
+{{define "list-problems"}}
+{{range .Problems}}<p class="alert" role="alert"><strong>{{.Project}}:</strong> {{.Message}}</p>{{end}}
+{{with .More}}<p class="alert info">{{$.L.T "Only the latest %d rows of a project are shown here; open the project to see the rest:" 200}} {{join . ", "}}.</p>{{end}}
+{{end}}
+
+{{/* The filters: the project, then the section's own (block "list-filters"). */}}
+{{define "list-filters-open"}}
+<form class="filters" method="get" action="{{.ResetURL}}">
+  {{icon "filter_list"}}
+  {{if not .Single}}<label class="sr">{{.L.T "Project"}}
+    <select name="project" aria-label="{{.L.T "Project"}}">{{range .ProjectOptions}}<option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Title}}</option>{{end}}</select></label>{{end}}
+  {{if .Q}}<input type="hidden" name="q" value="{{.Q}}">{{end}}
+  {{if .Sort}}<input type="hidden" name="sort" value="{{.Sort}}">{{if .Desc}}<input type="hidden" name="dir" value="desc">{{end}}{{end}}
+{{end}}
+
+{{define "list-filters-close"}}
+  <noscript><button class="outlined">{{.L.T "Apply"}}</button></noscript>
+  {{if .Q}}<span class="chip">{{icon "search"}}{{.Q}} <a href="{{.ResetURL}}" aria-label="{{.L.T "Clear the search"}}" title="{{.L.T "Clear the search"}}">×</a></span>{{end}}
+  <span class="count">{{.L.N .Pager.Total "row"}}</span>
+</form>
+{{end}}
+
+{{define "select"}}<select name="{{.name}}" aria-label="{{.label}}">{{range .options}}<option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Title}}</option>{{end}}</select>{{end}}
+
+{{define "list-head"}}
+<thead><tr>{{range .Cols}}<th class="{{.Class}}" {{if .On}}aria-sort="{{if .Desc}}descending{{else}}ascending{{end}}"{{end}}>{{if .URL}}<a class="sort{{if .On}} on{{end}}{{if .Desc}} desc{{end}}" href="{{.URL}}">{{.Title}}{{icon "arrow_upward"}}</a>{{else}}{{.Title}}{{end}}</th>{{end}}</tr></thead>
+{{end}}
+
+{{define "list-pager"}}
+{{with .Pager}}{{if .Total}}
+<div class="pager">
+  <span>{{.From}}–{{.To}} {{$.L.T "of"}} {{.Total}}</span>
+  {{if .PrevURL}}<a class="prev" href="{{.PrevURL}}" rel="prev" aria-label="{{$.L.T "Previous page"}}" title="{{$.L.T "Previous page"}}">{{icon "chevron_right"}}</a>{{else}}<span class="off prev">{{icon "chevron_right"}}</span>{{end}}
+  {{if .NextURL}}<a href="{{.NextURL}}" rel="next" aria-label="{{$.L.T "Next page"}}" title="{{$.L.T "Next page"}}">{{icon "chevron_right"}}</a>{{else}}<span class="off">{{icon "chevron_right"}}</span>{{end}}
+</div>
+{{end}}{{end}}
+{{end}}
+
+{{/* A project's chip in a row: it filters the table by the project. */}}
+{{define "project-chip"}}<a class="chip" href="?project={{.PublicID}}" title="{{.Name}}"><span class="dot">{{initial .Name}}</span>{{.Name}}</a>{{end}}
+
+{{define "status-chip"}}{{if eq .s "published"}}<span class="chip ok">{{.L.T "Published"}}</span>{{else}}<span class="chip warn">{{.L.T "Draft"}}</span>{{end}}{{end}}
+
+{{/* No projects yet: the first thing to do. */}}
+{{define "no-projects"}}
+<div class="data empty">
+  {{icon "workspaces"}}
+  <h2>{{.L.T "Create your first project"}}</h2>
+  <p>{{.L.T "A project is a site, a service or an app that calls Luna: its pages, forms, files, users and API keys belong to it."}}</p>
+  <p><button type="button" data-dialog="new-project">{{icon "add"}}{{.L.T "New project"}}</button></p>
+</div>
+{{end}}

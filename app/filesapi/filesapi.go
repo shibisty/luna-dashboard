@@ -118,6 +118,7 @@ type Query struct {
 	Folder string // "" the root
 	Search string // in every folder when Folder is ""
 	Images bool
+	All    bool // every folder's files (with Folder "")
 	Limit  int
 	Offset int
 }
@@ -387,6 +388,9 @@ func (c *Client) Files(ctx context.Context, app string, q Query) (Page, error) {
 	}
 	if q.Images {
 		v.Set("images", "1")
+	}
+	if q.All {
+		v.Set("all", "1")
 	}
 	if q.Limit > 0 {
 		v.Set("limit", strconv.Itoa(q.Limit))

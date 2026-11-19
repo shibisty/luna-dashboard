@@ -121,50 +121,6 @@ func editorTitles(l *locale.Lang) map[string]string {
 	return out
 }
 
-// editorScripts are the bundle's scripts in load order: GrapesJS, the
-// official plugins, ours (the stand's set, C:\OSPanel6\home\grapesjs,
-// without the plugins manager). grapesjs-pages comes before
-// grapesjs-storage, which then leaves the templates' designs to it.
-var editorScripts = []string{
-	"grapes.min.js",
-	"grapesjs-locale-ru.js",
-	"grapesjs-preset-webpage.js",
-	"grapesjs-blocks-basic.js",
-	"grapesjs-plugin-forms.js",
-	"grapesjs-navbar.js",
-	"grapesjs-tabs.js",
-	"grapesjs-component-countdown.js",
-	"grapesjs-custom-code.js",
-	"grapesjs-tooltip.js",
-	"grapesjs-typed.js",
-	"grapesjs-parser-postcss.js",
-	"grapesjs-style-gradient.js",
-	"grapesjs-style-bg.js",
-	"grapesjs-style-filter.js",
-	"grapesjs-plugin-export.js",
-	"grapesjs-tui-image-editor.js",
-	"grapesjs-cloud-assets.js",
-	"grapesjs-sidebar-tools.js",
-	"grapesjs-context-menu.js",
-	"grapesjs-fonts.js",
-	"grapesjs-scripts.js",
-	"grapesjs-pages.js",
-	"grapesjs-storage.js",
-	// The setup of them all (luna-studio's src/editor): the same editor
-	// luna-studio runs on developers' computers.
-	"luna-editor.js",
-}
-
-// The TOAST UI image editor, which grapesjs-tui-image-editor loads when it
-// is first opened (from uicdn.toast.com unless told otherwise).
-var (
-	tuiScripts = []string{"tui-code-snippet.min.js", "tui-color-picker.min.js", "tui-image-editor.min.js"}
-	tuiStyles  = []string{"tui-color-picker.min.css", "tui-image-editor.min.css"}
-)
-
-// luna-theme.css last: Luna's look over GrapesJS' dark one.
-var editorStyles = []string{"grapes.min.css", "grapick.min.css", "luna-theme.css"}
-
 // Editor is the page editor: a whole-window page outside the dashboard's
 // layout.
 func (h Pages) Editor(c *web.Ctx) error {
@@ -176,6 +132,11 @@ func (h Pages) Editor(c *web.Ctx) error {
 		return h.unavailable(c, a, pagesapi.ErrNotConfigured)
 	}
 	files, err := EditorBundle()
+	if err != nil {
+		return err
+	}
+	// The load order comes with the bundle (luna-studio's manifest).
+	load, err := EditorLoadOrder()
 	if err != nil {
 		return err
 	}
@@ -212,7 +173,7 @@ func (h Pages) Editor(c *web.Ctx) error {
 		"grapesjs": files["grapes.min.js"].Version,
 		// GrapesJS loads Font Awesome from a CDN unless told where it is.
 		"icons": files["font-awesome.min.css"].URL(),
-		"tui":   map[string][]string{"script": urls(tuiScripts), "style": urls(tuiStyles)},
+		"tui":   map[string][]string{"script": urls(load.TUIScripts), "style": urls(load.TUIStyles)},
 		// grapesjs-cloud-assets' sign-in popups come back here.
 		"callbacks": map[string]string{
 			"dropbox":   "/assets/editor/dropbox-callback.html",
@@ -225,8 +186,8 @@ func (h Pages) Editor(c *web.Ctx) error {
 	c.W.Header().Set("Cache-Control", "no-store")
 	return c.HTML(http.StatusOK, "pages/apps/pages/editor", page(h.App, c, map[string]any{
 		"Application": a,
-		"Scripts":     urls(editorScripts),
-		"Styles":      urls(editorStyles),
+		"Scripts":     urls(load.Scripts),
+		"Styles":      urls(load.Styles),
 		// JSON in a <script type="application/json">: html/template keeps it
 		// JSON-escaped (no "</script>" can close the element).
 		"Config": template.JS(cfg),

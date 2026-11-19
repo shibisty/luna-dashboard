@@ -14,6 +14,7 @@ import (
 
 	"luna-dashboard/app/apps"
 	"luna-dashboard/app/authapi"
+	"luna-dashboard/app/editorbundle"
 	"luna-dashboard/app/filesapi"
 	"luna-dashboard/app/pagesapi"
 	"luna-dashboard/app/providers"
@@ -54,5 +55,7 @@ func NewApp(opts ...fullstack.Options) (*fullstack.App, error) {
 		},
 		&providers.RouteProvider{},
 	)
+	// go run . editor:update [version]: the page editor's bundle from npm (luna-studio).
+	app.AddCommand(editorbundle.Command())
 	return app, err
 }

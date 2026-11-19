@@ -50,3 +50,7 @@ func OnDisk() bool {
 
 // Disk is the resources directory on disk.
 func Disk() fs.FS { return os.DirFS(dir()) }
+
+// EditorDir is the editor bundle's folder in the source tree
+// (resources/editor), where `go run . editor:update` writes.
+func EditorDir() string { return filepath.Join(dir(), "editor") }

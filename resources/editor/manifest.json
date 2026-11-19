@@ -1,4 +1,48 @@
 {
+  "studio": "0.1.1",
+  "load": {
+    "scripts": [
+      "grapes.min.js",
+      "grapesjs-locale-ru.js",
+      "grapesjs-preset-webpage.js",
+      "grapesjs-blocks-basic.js",
+      "grapesjs-plugin-forms.js",
+      "grapesjs-navbar.js",
+      "grapesjs-tabs.js",
+      "grapesjs-component-countdown.js",
+      "grapesjs-custom-code.js",
+      "grapesjs-tooltip.js",
+      "grapesjs-typed.js",
+      "grapesjs-parser-postcss.js",
+      "grapesjs-style-gradient.js",
+      "grapesjs-style-bg.js",
+      "grapesjs-style-filter.js",
+      "grapesjs-plugin-export.js",
+      "grapesjs-tui-image-editor.js",
+      "grapesjs-cloud-assets.js",
+      "grapesjs-sidebar-tools.js",
+      "grapesjs-ruler.js",
+      "grapesjs-context-menu.js",
+      "grapesjs-fonts.js",
+      "grapesjs-scripts.js",
+      "grapesjs-pages.js",
+      "grapesjs-storage.js"
+    ],
+    "styles": [
+      "grapes.min.css",
+      "grapick.min.css",
+      "luna-theme.css"
+    ],
+    "tuiScripts": [
+      "tui-code-snippet.min.js",
+      "tui-color-picker.min.js",
+      "tui-image-editor.min.js"
+    ],
+    "tuiStyles": [
+      "tui-color-picker.min.css",
+      "tui-image-editor.min.css"
+    ]
+  },
   "files": [
     {
       "file": "dropbox-callback.html",
@@ -88,7 +132,7 @@
       "file": "grapesjs-locale-ru.js",
       "package": "grapesjs",
       "version": "0.23.9",
-      "source": "npm grapesjs locale/ru.js; locale/ru.js wrapped for a <script> tag",
+      "source": "npm grapesjs locale/ru.js; locale/ru.js wrapped for a \u003cscript\u003e tag",
       "sha256": "0d90514ed9ad201f6fe783b0aad4ae0494aca05739794eb08518e5fa91006fe3"
     },
     {
@@ -132,6 +176,13 @@
       "version": "1.0.3",
       "source": "npm grapesjs-preset-webpage dist/index.js",
       "sha256": "6c6e48aad954f7e8ac70623f1a7ecbc5f0c03b38bc8462810d8ff536cab1c8c3"
+    },
+    {
+      "file": "grapesjs-ruler.js",
+      "package": "grapesjs-ruler",
+      "version": "0.2.0",
+      "source": "npm grapesjs-ruler dist/grapesjs-ruler.umd.cjs",
+      "sha256": "35e16f1db15a60cafdd8e1b2ec5ec9b06dee5dcc5c3f92a505b46afc56a4c865"
     },
     {
       "file": "grapesjs-scripts.js",
@@ -213,16 +264,16 @@
     {
       "file": "luna-editor.js",
       "package": "luna-studio",
-      "version": "0.1.0",
-      "source": "ours: luna-studio (src/editor), npm run build:editor",
-      "sha256": "1e25b730e74c7e776b688837964711319e46f7a591a425a9a17b0bbb65dfb098"
+      "version": "0.1.1",
+      "source": "npm luna-studio dist/editor/luna-editor.js: Luna's setup of the plugins",
+      "sha256": "430bd693bb55d24af78c521a21b793dfe59d767e23fc88c8d4f1d4dbd96ce256"
     },
     {
       "file": "luna-theme.css",
       "package": "luna-theme",
       "version": "1.0.0",
       "source": "ours: Luna's theme for GrapesJS (light and dark, after MUI)",
-      "sha256": "42f97171387fef75845babf00e8347d9839f5a8ced343403ddd187db0de01934"
+      "sha256": "4948f339b643ed7472ae0a31026f7cae6666fb2114a3e86e2944e0b9005fc0b1"
     },
     {
       "file": "microsoft-callback.html",

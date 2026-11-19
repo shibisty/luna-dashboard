@@ -131,12 +131,24 @@ then forwards the request to luna-pages' internal API (`app/pagesapi`, `LUNA_PAG
   GrapesJS project plus the HTML and CSS a publish would send, and a preview page; no entries and
   no field values), and such a ZIP back in: records that exist are updated (by id; a page also
   by its address, a layout or template by its name), or everything comes in as copies.
-- **One setup.** The plugins' settings, the uploads to luna-files and the bar's texts are
-  `luna-editor.js` (`LunaEditor.mount(…)`), built by
-  [luna-studio](../../grapesjs/luna-studio) (`C:\OSPanel6\home\grapesjs\luna-studio`), which is
-  the source of the whole bundle: change the editor there and `npm run sync:dashboard`. The
-  page passes the API's address, the CSRF header, the luna-files limits and the texts in the
-  dashboard's language (`editorWords`, `editorLabels`, `editorTitles`).
+- **One setup, from npm.** GrapesJS, every plugin, Luna's theme and `luna-editor.js`
+  (`LunaEditor.mount(…)`: the plugins' settings, the uploads to luna-files, the bar's texts)
+  come from the npm package [luna-studio](https://www.npmjs.com/package/luna-studio)
+  (`C:\OSPanel6\home\grapesjs\luna-studio`). To update the editor:
+
+  ```sh
+  go run . editor:update --dry-run   # what would change (latest luna-studio)
+  go run . editor:update             # or: editor:update 0.1.2
+  go test ./tests -run Editor
+  ```
+
+  then build and deploy as usual. The command (`app/editorbundle`) downloads the package,
+  checks the tarball against the registry's sha512 and every file against its manifest, and
+  replaces `resources/editor` (files that are gone are removed). The page loads the scripts in
+  the manifest's order (`load`, written by luna-studio), then `luna-editor.js`: a plugin
+  luna-studio adds needs no change here. `NPM_REGISTRY` or `--registry` for another registry.
+  The page passes the API's address, the CSRF header, the luna-files limits and the texts in
+  the dashboard's language (`editorWords`, `editorLabels`, `editorTitles`).
 
 ## Luna Studio
 

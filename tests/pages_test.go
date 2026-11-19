@@ -241,6 +241,10 @@ func TestPageEditor(t *testing.T) {
 	if strings.Index(r.Text(), "grapesjs-pages.js") > strings.Index(r.Text(), "grapesjs-storage.js") {
 		t.Fatal("grapesjs-storage loads before grapesjs-pages")
 	}
+	// The order comes from the bundle's manifest (luna-studio): the ruler after sidebar-tools.
+	if strings.Index(r.Text(), "grapesjs-sidebar-tools.js") > strings.Index(r.Text(), "grapesjs-ruler.js") {
+		t.Fatal("grapesjs-ruler loads before grapesjs-sidebar-tools")
+	}
 	// luna-editor.js (the setup of the plugins) after all of them.
 	if strings.Index(r.Text(), "grapesjs-storage.js") > strings.Index(r.Text(), "luna-editor.js") {
 		t.Fatal("luna-editor.js loads before the plugins")

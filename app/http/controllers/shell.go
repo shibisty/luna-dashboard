@@ -26,6 +26,7 @@ const SidebarCookie = "luna_sidebar"
 var sections = []struct{ Key, Path, Title, Icon string }{
 	{"pages", "/pages", "Pages", "web"},
 	{"forms", "/forms", "Forms", "assignment"},
+	{"submissions", "/submissions", "Submissions", "inbox"},
 	{"files", "/files", "Files", "folder"},
 	{"users", "/users", "Users", "people"},
 	{"settings", "/settings", "Settings", "settings"},
@@ -44,6 +45,8 @@ func sectionOf(p string) string {
 		return "pages"
 	case p == "/forms" || strings.HasPrefix(p, "/forms/"):
 		return "forms"
+	case p == "/submissions" || strings.HasPrefix(p, "/submissions/"):
+		return "submissions"
 	case p == "/files" || strings.HasPrefix(p, "/files/"):
 		return "files"
 	case p == "/users" || strings.HasPrefix(p, "/users/"):
@@ -58,6 +61,8 @@ func sectionOf(p string) string {
 			return "forms"
 		case len(parts) >= 2 && parts[1] == "pages":
 			return "pages"
+		case len(parts) >= 2 && (parts[1] == "forms" || parts[1] == "submissions"):
+			return "submissions"
 		case len(parts) >= 2 && parts[1] == "files":
 			return "files"
 		case len(parts) >= 2 && parts[1] == "users":
@@ -152,11 +157,12 @@ type Search struct {
 }
 
 var searchOf = map[string]Search{
-	"pages":    {Action: "/pages", Placeholder: "Search pages"},
-	"forms":    {Action: "/forms", Placeholder: "Search entries"},
-	"files":    {Action: "/files", Placeholder: "Search files"},
-	"users":    {Action: "/users", Placeholder: "Search users"},
-	"settings": {Action: "/settings", Placeholder: "Search keys and projects"},
+	"pages":       {Action: "/pages", Placeholder: "Search pages"},
+	"forms":       {Action: "/forms", Placeholder: "Search entries"},
+	"submissions": {Action: "/submissions", Placeholder: "Search forms"},
+	"files":       {Action: "/files", Placeholder: "Search files"},
+	"users":       {Action: "/users", Placeholder: "Search users"},
+	"settings":    {Action: "/settings", Placeholder: "Search keys and projects"},
 }
 
 // initials of a name for the avatar ("Ann Lee" → "AL").
@@ -208,6 +214,9 @@ var icons = map[string]string{
 	"filter_list":   "M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z",
 	"visibility":    "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z",
 	"upload":        "M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z",
+	"download":      "M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z",
+	"inbox":         "M19 3H4.99C3.88 3 3.01 3.89 3.01 5L3 19c0 1.1.88 2 1.99 2H19c1.1 0 2-.9 2-2V5c0-1.11-.9-2-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H4.99V5H19v10z",
+	"delete":        "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
 	"description":   "M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z",
 	"image":         "M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z",
 }

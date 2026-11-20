@@ -1,0 +1,31 @@
+{{define "title"}}{{.Form.Name}} · {{.L.T "Submissions"}} · {{.Application.Name}} · {{.App}}{{end}}
+{{define "content"}}
+<div class="page-head">
+  <div><p><a href="/submissions?project={{.Application.PublicID}}">← {{.L.T "Submissions"}}</a></p>
+    <h1>{{.Form.Name}}</h1>
+    <div class="sub">{{.L.T "What visitors of %s sent through this form, newest first." .Application.Name}}</div></div>
+  <div class="tools">
+    <a class="btn outlined" href="{{.Editor}}">{{icon "edit"}}{{.L.T "Edit in the editor"}}</a>
+    {{if .Pager.Total}}<a class="btn" href="{{.Self}}/export" download>{{icon "download"}}{{.L.T "Download CSV"}}</a>{{end}}
+  </div>
+</div>
+{{with .Done}}<p class="alert info">{{$.L.T .}}</p>{{end}}
+<div class="data">
+  <div class="table-wrap"><table class="submissions">
+    <thead><tr><th>{{.L.T "Received"}}</th>{{range .Fields}}<th>{{.Title}}</th>{{end}}<th>{{.L.T "Page"}}</th><th class="actions"></th></tr></thead>
+    <tbody>
+    {{range .Rows}}
+    <tr>
+      <td class="muted">{{.CreatedAt.Format "2006-01-02 15:04"}}{{if index .Meta "preview"}} <span class="chip warn">{{$.L.T "Preview"}}</span>{{end}}</td>
+      {{range .Cells}}<td>{{.Text}}{{range $i, $f := .Files}}{{if or $i $.Text}}<br>{{end}}<a href="{{$f.URL}}">{{icon "description"}}{{$f.Name}}</a>{{end}}</td>{{end}}
+      <td class="muted">{{with index .Meta "url"}}<a href="{{.}}" target="_blank" rel="noopener noreferrer">{{.}}</a>{{end}}</td>
+      <td class="actions"><form method="post" action="{{$.Self}}/{{.ID}}/delete" onsubmit="return confirm({{$.L.T "Delete this submission and its files?"}})">{{$.CSRFField}}
+        <button class="icon-btn small" title="{{$.L.T "Delete"}}" aria-label="{{$.L.T "Delete"}}">{{icon "delete"}}</button></form></td>
+    </tr>
+    {{end}}
+    <tr class="none" {{if .Rows}}hidden{{end}}><td colspan="{{.Span}}">{{.L.T "Nobody has sent this form yet."}}</td></tr>
+    </tbody>
+  </table></div>
+  {{template "list-pager" .}}
+</div>
+{{end}}

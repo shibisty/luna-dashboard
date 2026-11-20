@@ -168,7 +168,7 @@ authorization code with PKCE (`app/studio`), one client (`luna-studio`):
   `lst_…` (`{access_token, token_type, expires_in, developer}`); OAuth's error bodies otherwise.
   Codes live in the process: keep one dashboard replica (as now) or sticky sessions.
 - `Authorization: Bearer lst_…` then opens `GET /studio/v1/me`, `GET /studio/v1/apps` and
-  `/studio/v1/apps/{app}/pages/api/…`, `/studio/v1/apps/{app}/files/api/…` — the editor's API and
+  `/studio/v1/apps/{app}/pages/api/…`, `/studio/v1/apps/{app}/files/api/…`, `/studio/v1/apps/{app}/forms/api/…` — the editor's API and
   the files API above, the same handlers and allow-lists, the developer taken from the token (no
   cookies, so no CSRF token). `POST /studio/revoke` signs the calling studio out.
 - Tokens are kept as SHA-256 in `studio_tokens` and live `DASHBOARD_STUDIO_TTL` (30 days) after
@@ -192,6 +192,21 @@ gets a free one (`logo (2).png`).
 The page editor's asset manager lists the application's public images and uploads new ones
 there (public), the same way. Both talk to `/apps/{app}/files/api/…`: the session cookie, the
 CSRF token in `X-CSRF-Token`; only listing, reading, uploading and completing pass.
+
+## Forms and submissions
+
+The page editor's forms (grapesjs-forms) live in luna-forms (`app/formsapi`, `LUNA_FORMS_URL`
+with `LUNA_FORMS_TOKEN`). The editor's REST store talks to `/apps/{app}/forms/api/…` (luna-forms'
+admin API: forms with `ETag`/`If-Match`, submissions; the session cookie and `X-CSRF-Token`, or a
+studio's token under `/studio/v1/apps/{app}/forms/api/…`), and is told the address published
+sites post to (`submitUrl`, from luna-forms' `info`). luna-pages points every published form there.
+
+**Submissions** in the sidebar lists the forms of one project or all of them, with how many
+submissions each has and the newest. A form's page (`/apps/{app}/submissions/{form}`) is a table
+with a column per field, newest first, 50 a page; files visitors sent are private files in
+luna-files ("Form uploads/<form>") and link to their page. A submission is deleted with its
+files; `…/export` is every submission as CSV (UTF-8 with a BOM; cells starting with `=`, `+`, `-`,
+`@` get a `'` so spreadsheets do not run them).
 
 ## Internal API
 
@@ -225,6 +240,7 @@ go run . migrate         # in production; DB_MIGRATE=true does it at start local
 | `LUNA_AUTH_URL`, `LUNA_AUTH_TOKEN` | luna-auth's internal address and its `LUNA_DASHBOARD_TOKEN`, for the users pages |
 | `LUNA_PAGES_URL`, `LUNA_PAGES_TOKEN` | luna-pages' internal address and its `LUNA_DASHBOARD_TOKEN`, for the site editor |
 | `LUNA_FILES_URL`, `LUNA_FILES_TOKEN` | luna-files' internal address and its `LUNA_DASHBOARD_TOKEN`, for the files and the editor's images |
+| `LUNA_FORMS_URL`, `LUNA_FORMS_TOKEN` | luna-forms' internal address and its `LUNA_DASHBOARD_TOKEN`, for the editor's forms and the submissions |
 | `LUNA_FILES_MAX_UPLOAD` | bytes sent through the dashboard (luna-files' `FILES_MAX_UPLOAD`, 10 MiB); larger go straight to the storage |
 | `HTTP_TRUSTED_PROXIES` | nginx's network, so login throttling sees the client |
 | `AUTH_SESSION_TTL` | a session's lifetime (`30m`; renewed by the refresh token) |

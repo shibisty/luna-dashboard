@@ -67,6 +67,9 @@
       contentApi: cfg.api + '/content',
       headers: csrf,
       files: cfg.files ? { api: cfg.files.api, max: cfg.files.max, headers: csrf } : null,
+      // grapesjs-forms: luna-forms through the dashboard; published sites post to submitUrl.
+      forms: cfg.forms ? { api: cfg.forms.api, submitUrl: cfg.forms.submitUrl, headers: csrf } : null,
+      darkreader: cfg.darkreader,
       lang: cfg.lang,
       fonts: cfg.fonts,
       icons: cfg.icons,

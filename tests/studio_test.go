@@ -134,6 +134,7 @@ func mustCode(t *testing.T, loc string) string {
 
 func TestStudioAPI(t *testing.T) {
 	pages := newFakePages(t)
+	forms := newFakeForms(t)
 	app := newApp(t)
 	c := developer(t, apptest.New(t, app), "ann@example.com")
 	id := createApp(t, c, "Shop")
@@ -153,6 +154,12 @@ func TestStudioAPI(t *testing.T) {
 	}
 	n := pages.count()
 	studio.GetJSON("/studio/v1/apps/" + id + "/pages/api/healthz").AssertNotFound()
+
+	// The forms' store too.
+	studio.PutJSON("/studio/v1/apps/"+id+"/forms/api/forms/contact", map[string]any{"name": "Contact"}).AssertCreated().AssertHeader("ETag", `"1"`)
+	if got := forms.last(); got.Path != "/internal/v1/apps/"+id+"/forms/contact" || got.Cookie != "" {
+		t.Fatalf("forwarded %+v", got)
+	}
 
 	// Someone else's application; no token; a bad one; a session cookie alone.
 	other := developer(t, apptest.New(t, app), "eve@example.com")

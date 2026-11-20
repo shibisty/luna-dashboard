@@ -19,6 +19,7 @@ import (
 	"luna-dashboard/app/apps"
 	"luna-dashboard/app/authapi"
 	"luna-dashboard/app/filesapi"
+	"luna-dashboard/app/formsapi"
 	"luna-dashboard/app/locale"
 	"luna-dashboard/app/models"
 	"luna-dashboard/app/pagesapi"
@@ -150,6 +151,8 @@ func serviceMessage(l *locale.Lang, err error) string {
 		return l.T("luna-pages is not connected to this dashboard (LUNA_PAGES_URL and LUNA_PAGES_TOKEN).")
 	case errors.Is(err, filesapi.ErrNotConfigured):
 		return l.T("luna-files is not connected to this dashboard (LUNA_FILES_URL and LUNA_FILES_TOKEN).")
+	case errors.Is(err, formsapi.ErrNotConfigured):
+		return l.T("luna-forms is not connected to this dashboard (LUNA_FORMS_URL and LUNA_FORMS_TOKEN).")
 	case errors.Is(err, authapi.ErrNotConfigured):
 		return l.T("luna-auth is not connected to this dashboard (LUNA_AUTH_URL and LUNA_AUTH_TOKEN).")
 	}

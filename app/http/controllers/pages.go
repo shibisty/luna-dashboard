@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"fullstack"
 	auth "fullstack-passport"
@@ -18,6 +20,7 @@ import (
 	"fullstack/web"
 
 	"luna-dashboard/app/filesapi"
+	"luna-dashboard/app/formsapi"
 	"luna-dashboard/app/locale"
 	"luna-dashboard/app/models"
 	"luna-dashboard/app/pagesapi"
@@ -154,8 +157,23 @@ func (h Pages) Editor(c *web.Ctx) error {
 	if fc, err := fullstack.Make[*filesapi.Client](h.App); err == nil && fc.Configured() {
 		assets = map[string]any{"api": filesURL(a) + "/api", "max": fc.MaxUpload(), "browser": filesURL(a)}
 	}
+	// grapesjs-forms keeps the forms in luna-forms (its REST store through
+	// api/) and points them at where the published site posts, when
+	// luna-forms is connected; otherwise the editor keeps them in the page.
+	var forms any
+	if fm, err := fullstack.Make[*formsapi.Client](h.App); err == nil && fm.Configured() {
+		ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+		info, err := fm.Info(ctx, a.PublicID)
+		cancel()
+		if err != nil {
+			h.App.Log.Error("forms: info", "error", err)
+		} else {
+			forms = map[string]any{"api": formsURL(a) + "/api", "submitUrl": info.SubmitURL, "runtime": info.RuntimeURL, "files": info.Files, "submissions": "/submissions?project=" + a.PublicID}
+		}
+	}
 	cfg, err := json.Marshal(map[string]any{
 		"files": assets,
+		"forms": forms,
 		"app":   a.PublicID,
 		"lang":  l.Code(),
 		"fonts": "/editor/fonts",
@@ -173,6 +191,8 @@ func (h Pages) Editor(c *web.Ctx) error {
 		"grapesjs": files["grapes.min.js"].Version,
 		// GrapesJS loads Font Awesome from a CDN unless told where it is.
 		"icons": files["font-awesome.min.css"].URL(),
+		// grapesjs-darkreader's preview loads Dark Reader from the bundle, not jsDelivr.
+		"darkreader": files["darkreader.js"].URL(),
 		"tui":   map[string][]string{"script": urls(load.TUIScripts), "style": urls(load.TUIStyles)},
 		// grapesjs-cloud-assets' sign-in popups come back here.
 		"callbacks": map[string]string{

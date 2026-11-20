@@ -16,6 +16,7 @@ import (
 	"luna-dashboard/app/authapi"
 	"luna-dashboard/app/editorbundle"
 	"luna-dashboard/app/filesapi"
+	"luna-dashboard/app/formsapi"
 	"luna-dashboard/app/pagesapi"
 	"luna-dashboard/app/providers"
 	"luna-dashboard/app/sessions"
@@ -46,6 +47,7 @@ func NewApp(opts ...fullstack.Options) (*fullstack.App, error) {
 		&authapi.Provider{},
 		&pagesapi.Provider{},
 		&filesapi.Provider{},
+		&formsapi.Provider{},
 		&studio.Provider{},
 		&auth.Provider{
 			// The local strategy checks emails and passwords against the users table.

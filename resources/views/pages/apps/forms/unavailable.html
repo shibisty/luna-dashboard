@@ -1,0 +1,6 @@
+{{define "title"}}{{.L.T "Submissions"}} · {{.Application.Name}} · {{.App}}{{end}}
+{{define "content"}}
+<p><a href="/submissions?project={{.Application.PublicID}}">← {{.L.T "Submissions"}}</a></p>
+<h1>{{.L.T "Submissions"}}</h1>
+<p class="error">{{.L.T .Message}}</p>
+{{end}}

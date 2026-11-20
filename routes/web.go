@@ -23,6 +23,7 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 	us := controllers.Users{App: app}
 	pg := controllers.Pages{App: app}
 	fl := controllers.Files{App: app}
+	fm := controllers.Forms{App: app}
 	st := controllers.Studio{App: app}
 	ls := controllers.Lists{App: app, Keeper: keeper}
 	// The page editor's bundle: public, cached by hash.
@@ -43,6 +44,7 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 		r.Get("/apps", st.Apps)
 		r.Any("/apps/{app}/pages/api/{path...}", pg.API)
 		r.Any("/apps/{app}/files/api/{path...}", fl.API)
+		r.Any("/apps/{app}/forms/api/{path...}", fm.API)
 	}, st.Bearer())
 	app.Router.Group("/", func(r *web.Router) {
 		r.Use(keeper.Renew(), au.Web(), au.CSRF())
@@ -55,6 +57,7 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 		// The sidebar's sections: tables over one project or all of them.
 		r.Get("/pages", ls.Pages, au.Require()).Name("pages")
 		r.Get("/forms", ls.Forms, au.Require()).Name("forms")
+		r.Get("/submissions", ls.Submissions, au.Require()).Name("submissions")
 		r.Get("/files", ls.Files, au.Require()).Name("files")
 		r.Get("/users", ls.Users, au.Require()).Name("users")
 		r.Get("/settings", ls.Settings, au.Require()).Name("settings")
@@ -125,6 +128,12 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 			r.Post("/{app}/files/file/{file}/versions/{n}/restore", fl.RestoreVersion)
 			r.Post("/{app}/files/file/{file}/versions/{n}/delete", fl.DeleteVersion)
 			r.Any("/{app}/files/api/{path...}", fl.API)
+			// The application's forms (luna-forms): what visitors sent, and
+			// api/ for the page editor's grapesjs-forms.
+			r.Get("/{app}/submissions/{form}", fm.Show).Name("apps.forms.show")
+			r.Get("/{app}/submissions/{form}/export", fm.Export).Name("apps.forms.export")
+			r.Post("/{app}/submissions/{form}/{sub}/delete", fm.DeleteSubmission)
+			r.Any("/{app}/forms/api/{path...}", fm.API)
 		}, au.Require())
 	})
 }

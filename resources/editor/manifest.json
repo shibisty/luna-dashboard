@@ -303,14 +303,14 @@
       "package": "luna-studio",
       "version": "0.3.1",
       "source": "ours: luna-studio (src/editor), npm run build:editor",
-      "sha256": "8f90e7470abb7e8de6bf614e499bb9a76410d2f8a4726c48a055434188558e53"
+      "sha256": "346ddd101c7904fbc351cbd93908ae92a314d13396882cccfd04875feea3abee"
     },
     {
       "file": "luna-theme.css",
       "package": "luna-theme",
       "version": "1.0.0",
       "source": "ours: Luna's theme for GrapesJS (light and dark, after MUI)",
-      "sha256": "d5932a4d9c025faac910da6033ebc879974f354d3fbb438da0bf24bed411d337"
+      "sha256": "fc0579d0441361ea3e2e88298342797724909b1df8af1e42ae5b672bfce4f0e7"
     },
     {
       "file": "microsoft-callback.html",

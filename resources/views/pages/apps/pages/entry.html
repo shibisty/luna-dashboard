@@ -29,7 +29,10 @@
 {{end}}
 
 {{define "field-input"}}{{$L := .L}}{{with .In}}
-{{if eq .Field.Type "list"}}
+{{if eq .Field.Input ""}}
+{{if ne .Field.Type "message"}}<div class="field readonly"><span>{{.Field.Title}} <span class="badge">{{$L.T .Field.Type}}</span></span>
+  <p class="muted">{{$L.T "Edited in the page editor (Storage)."}}</p></div>{{end}}
+{{else if eq .Field.Type "list"}}
 <fieldset class="list">
   <legend>{{.Field.Title}}{{if .Field.Required}} *{{end}} <span class="badge">{{$L.T "list"}}</span></legend>
   {{with .Error}}<span class="error">{{$L.Msg .}}</span>{{end}}
@@ -41,7 +44,7 @@
   </fieldset>
   {{end}}
 </fieldset>
-{{else if eq .Field.Type "boolean"}}
+{{else if eq .Field.Input "boolean"}}
 <label class="check"><input type="checkbox" id="{{.ID}}" name="{{.Name}}" value="1" {{if .Checked}}checked{{end}}> {{.Field.Title}}</label>
 {{with .Error}}<span class="error">{{$L.Msg .}}</span>{{end}}
 {{else if eq .Field.Type "image"}}
@@ -60,10 +63,10 @@
 </fieldset>
 {{else}}
 <label for="{{.ID}}"><span>{{.Field.Title}}{{if .Field.Required}} *{{end}} <span class="badge">{{$L.T .Field.Type}}</span></span>
-  {{if eq .Field.Type "richtext"}}<textarea id="{{.ID}}" name="{{.Name}}" rows="5">{{.Value}}</textarea>
-  {{else if eq .Field.Type "select"}}<select id="{{.ID}}" name="{{.Name}}"><option value="">—</option>{{$v := .Value}}{{range .Field.Options}}<option {{if eq . $v}}selected{{end}}>{{.}}</option>{{end}}</select>
-  {{else if eq .Field.Type "number"}}<input id="{{.ID}}" name="{{.Name}}" value="{{.Value}}" inputmode="decimal">
-  {{else if eq .Field.Type "date"}}<input type="date" id="{{.ID}}" name="{{.Name}}" value="{{.Value}}">
+  {{if eq .Field.Input "richtext"}}<textarea id="{{.ID}}" name="{{.Name}}" rows="5">{{.Value}}</textarea>
+  {{else if eq .Field.Input "select"}}<select id="{{.ID}}" name="{{.Name}}"><option value="">—</option>{{$v := .Value}}{{range .Field.Options}}<option {{if eq . $v}}selected{{end}}>{{.}}</option>{{end}}{{range .Field.Choices}}<option value="{{.Value}}" {{if eq .Value $v}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+  {{else if eq .Field.Input "number"}}<input id="{{.ID}}" name="{{.Name}}" value="{{.Value}}" inputmode="decimal">
+  {{else if eq .Field.Input "date"}}<input type="date" id="{{.ID}}" name="{{.Name}}" value="{{.Value}}">
   {{else}}<input id="{{.ID}}" name="{{.Name}}" value="{{.Value}}" maxlength="1000">{{end}}
   {{with .Error}}<span class="error">{{$L.Msg .}}</span>{{end}}
 </label>

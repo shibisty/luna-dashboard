@@ -193,6 +193,8 @@ func (h Pages) Editor(c *web.Ctx) error {
 		"icons": files["font-awesome.min.css"].URL(),
 		// grapesjs-darkreader's preview loads Dark Reader from the bundle, not jsDelivr.
 		"darkreader": files["darkreader.js"].URL(),
+		// grapesjs-storage's HTML fields: Jodit from the bundle.
+		"jodit": map[string]string{"js": files["jodit.fat.min.js"].URL(), "css": files["jodit.fat.min.css"].URL()},
 		"tui":   map[string][]string{"script": urls(load.TUIScripts), "style": urls(load.TUIStyles)},
 		// grapesjs-cloud-assets' sign-in popups come back here.
 		"callbacks": map[string]string{

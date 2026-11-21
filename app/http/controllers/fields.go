@@ -55,7 +55,7 @@ func fieldInputs(fields []pagesapi.Field, values map[string]json.RawMessage, err
 			in.Error = msgs[0]
 		}
 		raw := values[f.Name]
-		switch f.Type {
+		switch f.Input() {
 		case "boolean":
 			var b bool
 			in.Checked = json.Unmarshal(raw, &b) == nil && b
@@ -138,7 +138,9 @@ func formValues(fields []pagesapi.Field, form url.Values, prefix string) (map[st
 	for _, f := range fields {
 		name := prefix + f.Name
 		get := func(k string) string { return form.Get(k) }
-		switch f.Type {
+		switch f.Input() {
+		case "":
+			continue // edited in the page editor: the value stays as it is
 		case "boolean":
 			values[f.Name] = marshal(get(name) != "")
 		case "number":
@@ -161,14 +163,18 @@ func formValues(fields []pagesapi.Field, form url.Values, prefix string) (map[st
 				values[f.Name] = null
 				continue
 			}
-			values[f.Name] = marshal(map[string]string{"url": u, second: s})
+			v := map[string]string{"url": u, second: s}
+			if f.Type == "link" {
+				v["title"] = s // grapesjs-storage 1.x reads a link's text as title
+			}
+			values[f.Name] = marshal(v)
 		case "select":
 			s := get(name)
 			if s == "" {
 				values[f.Name] = null
 				continue
 			}
-			if !slices.Contains(f.Options, s) {
+			if !slices.Contains(f.Values(), s) {
 				errs = add(errs, errKey(name), "Choose one of the options.")
 			}
 			values[f.Name] = marshal(s)

@@ -238,9 +238,9 @@
     {
       "file": "grapesjs-storage.js",
       "package": "grapesjs-storage",
-      "version": "0.2.0",
-      "source": "npm grapesjs-storage dist/grapesjs-storage.umd.cjs",
-      "sha256": "ec00f5bc3d0cc31b21a0691452e3a63a09fc9776f1659adab071f2963af8380e"
+      "version": "1.5.0",
+      "source": "npm grapesjs-storage dist/grapesjs-storage.umd.js",
+      "sha256": "9a211a575495d58f104126192416dd137a6b0e5d35451ed380fd67a03813d33d"
     },
     {
       "file": "grapesjs-style-bg.js",
@@ -299,11 +299,25 @@
       "sha256": "326c23e018693a03f0636286aa7b419e27eaa3a6e94e4aceef62e94332229563"
     },
     {
+      "file": "jodit.fat.min.css",
+      "package": "jodit",
+      "version": "4.20.4",
+      "source": "npm jodit es2021/jodit.fat.min.css",
+      "sha256": "301a5853e550397dc216c7c4c6cbaae7ecac101d56cef496ca0fcd0ea6ab7258"
+    },
+    {
+      "file": "jodit.fat.min.js",
+      "package": "jodit",
+      "version": "4.20.4",
+      "source": "npm jodit es2021/jodit.fat.min.js",
+      "sha256": "b9d31ac0dfc20d472ee7a08f374846c07854b39a07494d578db3911030445298"
+    },
+    {
       "file": "luna-editor.js",
       "package": "luna-studio",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "source": "ours: luna-studio (src/editor), npm run build:editor",
-      "sha256": "bf764c190ece7ce4b95eb9b31ba596123df646d792a6f309d52c1e9f73da8ee5"
+      "sha256": "aad957cab7552844d64ed362205606af9f6f194893998f97e1067578e532945e"
     },
     {
       "file": "luna-theme.css",

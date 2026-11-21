@@ -64,6 +64,53 @@ type Field struct {
 	Options  []string        `json:"options,omitempty"`
 	Format   string          `json:"format,omitempty"`
 	Fields   []Field         `json:"fields,omitempty"`
+	// grapesjs-storage 1.x: a value per language, choices of a select,
+	// radio or button group, several values.
+	Translatable bool     `json:"translatable,omitempty"`
+	Choices      []Choice `json:"choices,omitempty"`
+	Multiple     bool     `json:"multiple,omitempty"`
+}
+
+// Choice is a choice of a grapesjs-storage 1.x select, radio or button group.
+type Choice struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+
+// Input is how the dashboard's form edits the field: text, richtext,
+// number, date, boolean, image, link, select, list, or "" when it cannot
+// (a translated value, groups, repeaters, files, galleries, several
+// choices…): those are edited in the page editor and left as they are.
+func (f Field) Input() string {
+	if f.Translatable || f.Multiple {
+		return ""
+	}
+	switch f.Type {
+	case "text", "textarea", "email", "url", "color", "time", "datetime":
+		return "text"
+	case "richtext", "wysiwyg":
+		return "richtext"
+	case "number", "range":
+		return "number"
+	case "date":
+		return "date"
+	case "boolean", "true_false":
+		return "boolean"
+	case "image", "link", "list":
+		return f.Type
+	case "select", "radio", "button_group":
+		return "select"
+	}
+	return ""
+}
+
+// Values are the values a select offers: 0.x options, or 1.x choices.
+func (f Field) Values() []string {
+	out := append([]string{}, f.Options...)
+	for _, c := range f.Choices {
+		out = append(out, c.Value)
+	}
+	return out
 }
 
 // Title is the field's label, or its name.

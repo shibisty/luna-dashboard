@@ -1,5 +1,5 @@
 {
-  "studio": "0.3.0",
+  "studio": "0.3.1",
   "load": {
     "scripts": [
       "grapes.min.js",
@@ -154,16 +154,16 @@
     {
       "file": "grapesjs-forms-runtime.js",
       "package": "grapesjs-forms",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "npm grapesjs-forms dist/runtime.iife.js; the published forms' script (window.gjsfRuntime)",
       "sha256": "f18931e1e082f9ca1a37174f7c21768f035dd8a0b1adfae5f3ebc96f24b88b3b"
     },
     {
       "file": "grapesjs-forms.js",
       "package": "grapesjs-forms",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "npm grapesjs-forms dist/grapesjs-forms.umd.js",
-      "sha256": "c57f1cc72155d070c3397d29ca64a5cb892a892e87e8e9f5d10ef8c63d113c20"
+      "sha256": "a6331869bb6d275989f906b9e879c0d41a836b540d8b396a4437fc672de2d422"
     },
     {
       "file": "grapesjs-locale-ru.js",
@@ -182,9 +182,9 @@
     {
       "file": "grapesjs-pages.js",
       "package": "grapesjs-site-pages",
-      "version": "2.10.0",
+      "version": "2.15.0",
       "source": "npm grapesjs-site-pages dist/grapesjs-pages.umd.js",
-      "sha256": "67fb0689341d0f2a894664914aaea61c72c789c7826993c4131eb5ec635ba59b"
+      "sha256": "98f8217375d9636d6e4c7019374246bf4ba67285470ee2db6e2aff55e4493fd2"
     },
     {
       "file": "grapesjs-parser-postcss.js",
@@ -224,9 +224,9 @@
     {
       "file": "grapesjs-scripts.js",
       "package": "grapesjs-blueprints",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "source": "npm grapesjs-blueprints dist/grapesjs-scripts.umd.js; blueprintsjs bundled in",
-      "sha256": "d314b50f5f5cb80aafd2cd081e2f658068183caa5d8811995a9011fa512ab7e9"
+      "sha256": "ebe3e7177075be0032889c361f5e38419cc391973f30318de5263dcccfd77229"
     },
     {
       "file": "grapesjs-sidebar-tools.js",
@@ -301,7 +301,7 @@
     {
       "file": "luna-editor.js",
       "package": "luna-studio",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "source": "ours: luna-studio (src/editor), npm run build:editor",
       "sha256": "8f90e7470abb7e8de6bf614e499bb9a76410d2f8a4726c48a055434188558e53"
     },

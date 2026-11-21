@@ -303,7 +303,7 @@
       "package": "luna-studio",
       "version": "0.3.1",
       "source": "ours: luna-studio (src/editor), npm run build:editor",
-      "sha256": "346ddd101c7904fbc351cbd93908ae92a314d13396882cccfd04875feea3abee"
+      "sha256": "bf764c190ece7ce4b95eb9b31ba596123df646d792a6f309d52c1e9f73da8ee5"
     },
     {
       "file": "luna-theme.css",

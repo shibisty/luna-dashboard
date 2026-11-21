@@ -1,5 +1,5 @@
 {
-  "studio": "0.3.1",
+  "studio": "0.4.1",
   "load": {
     "scripts": [
       "grapes.min.js",
@@ -182,9 +182,9 @@
     {
       "file": "grapesjs-pages.js",
       "package": "grapesjs-site-pages",
-      "version": "2.15.0",
+      "version": "2.16.0",
       "source": "npm grapesjs-site-pages dist/grapesjs-pages.umd.js",
-      "sha256": "98f8217375d9636d6e4c7019374246bf4ba67285470ee2db6e2aff55e4493fd2"
+      "sha256": "fffa802f7696e0ea12b9f05a7e4c346295b16c639da0a4fe1cb9495eb63e94ff"
     },
     {
       "file": "grapesjs-parser-postcss.js",
@@ -238,9 +238,9 @@
     {
       "file": "grapesjs-storage.js",
       "package": "grapesjs-storage",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "source": "npm grapesjs-storage dist/grapesjs-storage.umd.js",
-      "sha256": "9a211a575495d58f104126192416dd137a6b0e5d35451ed380fd67a03813d33d"
+      "sha256": "b0d526c81d672a7db595800d0f5fe4c37b2cf1bbbd9cb75e3365b5d138beed2c"
     },
     {
       "file": "grapesjs-style-bg.js",
@@ -315,7 +315,7 @@
     {
       "file": "luna-editor.js",
       "package": "luna-studio",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "source": "ours: luna-studio (src/editor), npm run build:editor",
       "sha256": "aad957cab7552844d64ed362205606af9f6f194893998f97e1067578e532945e"
     },

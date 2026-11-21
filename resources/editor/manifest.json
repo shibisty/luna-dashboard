@@ -310,7 +310,7 @@
       "package": "luna-theme",
       "version": "1.0.0",
       "source": "ours: Luna's theme for GrapesJS (light and dark, after MUI)",
-      "sha256": "4948f339b643ed7472ae0a31026f7cae6666fb2114a3e86e2944e0b9005fc0b1"
+      "sha256": "d5932a4d9c025faac910da6033ebc879974f354d3fbb438da0bf24bed411d337"
     },
     {
       "file": "microsoft-callback.html",

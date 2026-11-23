@@ -55,9 +55,13 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 		r.Get("/project", controllers.SelectProject, au.Require()).Name("project")
 
 		// The sidebar's sections: tables over one project or all of them.
+		// Pages: the data of the pages (entries), edited in forms here;
+		// Templates: the designs, in the page editor (luna-studio); Forms:
+		// what visitors sent through the sites' forms.
 		r.Get("/pages", ls.Pages, au.Require()).Name("pages")
+		r.Get("/templates", ls.Templates, au.Require()).Name("templates")
 		r.Get("/forms", ls.Forms, au.Require()).Name("forms")
-		r.Get("/submissions", ls.Submissions, au.Require()).Name("submissions")
+		r.Get("/submissions", controllers.OldSubmissions, au.Require()).Name("submissions")
 		r.Get("/files", ls.Files, au.Require()).Name("files")
 		r.Get("/users", ls.Users, au.Require()).Name("users")
 		r.Get("/settings", ls.Settings, au.Require()).Name("settings")

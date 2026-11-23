@@ -1,0 +1,35 @@
+{{define "title"}}{{.L.T "Templates"}} · {{.App}}{{end}}
+{{define "content"}}
+<div class="page-head">
+  <div><h1>{{.L.T "Templates"}}</h1><div class="sub">{{.L.T "The designs of the sites: pick a project to open its page editor."}}</div></div>
+  <div class="tools">{{if .Project}}<a class="btn" href="/apps/{{.Project.PublicID}}/pages">{{icon "open_in_new"}}{{.L.T "Open the page editor"}}</a>{{end}}</div>
+</div>
+{{if not .Projects}}{{template "no-projects" .}}{{else}}
+{{template "list-problems" .}}
+<div class="data">
+  {{template "list-filters-open" .}}
+  {{template "select" (dict "name" "status" "label" (.L.T "Status") "options" .StatusOptions)}}
+  {{template "list-filters-close" .}}
+  <div class="table-wrap"><table data-search>
+    {{template "list-head" .}}
+    <tbody>
+    {{range .Rows}}
+    <tr>
+      <td class="name"><a href="/apps/{{.Project.PublicID}}/pages">{{.Name}}</a></td>
+      <td><code>{{pagePath .Slug}}</code></td>
+      <td>{{template "status-chip" (dict "s" .Status "L" $.L)}}</td>
+      <td>{{template "project-chip" .Project}}</td>
+      <td class="muted">{{.UpdatedAt.Format "2006-01-02 15:04"}}</td>
+      <td class="actions"><span class="row-actions">
+        <a class="icon-btn small" href="/apps/{{.Project.PublicID}}/pages/preview?id={{.ID}}" target="_blank" rel="noopener" title="{{$.L.T "Preview"}}" aria-label="{{$.L.T "Preview"}}">{{icon "visibility"}}</a>
+        <a class="icon-btn small" href="/apps/{{.Project.PublicID}}/pages" title="{{$.L.T "Edit"}}" aria-label="{{$.L.T "Edit"}}">{{icon "edit"}}</a>
+      </span></td>
+    </tr>
+    {{end}}
+    <tr class="none" {{if .Rows}}hidden{{end}}><td colspan="{{len .Cols}}">{{if or .Filtering .Rows}}{{.L.T "Nothing matches."}}{{else}}{{.L.T "No pages yet: make them in the page editor."}}{{end}}</td></tr>
+    </tbody>
+  </table></div>
+  {{template "list-pager" .}}
+</div>
+{{end}}
+{{end}}

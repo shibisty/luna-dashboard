@@ -90,6 +90,49 @@ func (f *fakePages) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			items = []map[string]any{}
 		}
 		reply(w, 200, map[string]any{"items": items})
+	case f.pages != nil && len(parts) >= 4 && parts[1] == "editor" && parts[2] == "pages":
+		// One page (data records): title, address, data_of, publish, delete.
+		app, id := parts[0], parts[3]
+		at := -1
+		for i, p := range f.pages[app] {
+			if p["id"] == id {
+				at = i
+			}
+		}
+		switch {
+		case len(parts) == 5 && parts[4] == "publish" && r.Method == "POST" && at >= 0:
+			if f.publishFail != nil { // the record's data, checked as it is published
+				reply(w, 422, map[string]any{"error": "The given data was invalid.", "errors": f.publishFail})
+				f.publishFail = nil
+				return
+			}
+			f.pages[app][at]["status"] = "published"
+			if e := f.entries[id]; e != nil {
+				e["status"] = "published"
+			}
+			reply(w, 200, f.pages[app][at])
+		case len(parts) > 4 || (at < 0 && r.Method != "PUT"):
+			reply(w, 404, map[string]string{"error": "Not found."})
+		case r.Method == "GET":
+			reply(w, 200, f.pages[app][at])
+		case r.Method == "PUT":
+			var in map[string]any
+			_ = json.Unmarshal(body, &in)
+			if at < 0 {
+				f.pages[app] = append(f.pages[app], map[string]any{"id": id, "status": "draft", "page_kind": "free", "updated_at": "2026-11-11T10:00:00Z"})
+				at = len(f.pages[app]) - 1
+			}
+			for _, k := range []string{"name", "slug", "data_of"} {
+				if v, ok := in[k]; ok {
+					f.pages[app][at][k] = v
+				}
+			}
+			reply(w, 200, f.pages[app][at])
+		case r.Method == "DELETE":
+			f.pages[app] = append(f.pages[app][:at], f.pages[app][at+1:]...)
+			delete(f.entries, id)
+			w.WriteHeader(204)
+		}
 	case strings.HasPrefix(path, "editor/"):
 		w.Header().Set("ETag", `"3"`)
 		reply(w, 200, map[string]any{"forwarded": path, "body": json.RawMessage(orNull(body))})
@@ -330,13 +373,32 @@ func TestEntryForms(t *testing.T) {
 	}}
 	c.Get(base).AssertOK().AssertSee("Product", "No entries yet", "New entry")
 
-	// Create: the template's defaults, then the form.
+	// An entry is a data record: no page has the template yet, nothing to show it.
+	c.Post(base, url.Values{"template": {tpl}, "name": {"Coffee grinder"}}).AssertUnprocessable().AssertSee("No page shows this template yet")
+	owner := "0e3c3a52-0000-4000-8000-0000000000aa"
+	pages.pages = map[string][]map[string]any{id: {{"id": owner, "name": "Products", "slug": "/products", "page_kind": "free", "status": "published", "updated_at": "2026-11-11T10:00:00Z"}}}
+	pages.entries[owner] = map[string]any{"id": owner, "template_id": tpl, "name": "Products", "slug": "", "status": "published", "version": 1, "values": map[string]json.RawMessage{}}
+
+	// Create: a page that shows the owner's design, the template's defaults, then the form.
 	c.Post(base, url.Values{"template": {"nope"}, "name": {"X"}}).AssertUnprocessable().AssertSee("No such template")
 	r := c.Post(base, url.Values{"template": {tpl}, "name": {"Coffee grinder"}, "slug": {"/products/grinder"}}).AssertRedirect()
 	entry := r.Header().Get("Location")
 	eid := strings.TrimPrefix(entry, base+"/")
 	if len(eid) != 36 || pages.entries[eid] == nil {
 		t.Fatalf("redirect to %q", entry)
+	}
+	if rec := pages.pages[id][1]; rec["id"] != eid || rec["data_of"] != owner || rec["slug"] != "/products/grinder" || rec["name"] != "Coffee grinder" {
+		t.Fatalf("record page %v", rec)
+	}
+	// Without an address: the owner's and the name's.
+	r2 := c.Post(base, url.Values{"template": {tpl}, "name": {"Big Kettle 2"}}).AssertRedirect()
+	k := strings.TrimPrefix(r2.Header().Get("Location"), base+"/")
+	if pages.entries[k]["slug"] != "/products/big-kettle-2" {
+		t.Fatalf("slug %v", pages.entries[k]["slug"])
+	}
+	c.Post(base+"/"+k+"/delete", nil).AssertRedirect("/pages?project=" + id)
+	if pages.entries[k] != nil || len(pages.pages[id]) != 2 {
+		t.Fatal("the record's page or data stayed")
 	}
 	if v := string(pages.entries[eid]["values"].(map[string]json.RawMessage)["in_stock"]); v != "true" {
 		t.Fatalf("default in_stock = %s", v)
@@ -398,7 +460,7 @@ func TestEntryForms(t *testing.T) {
 	cur = pages.entries[eid]["version"].(int) // the save went through
 	form.Set("version", strconv.Itoa(cur))
 	c.Post(entry+"/publish", form).AssertRedirect(entry + "?saved=published")
-	if pages.entries[eid]["status"] != "published" {
+	if pages.entries[eid]["status"] != "published" || pages.pages[id][1]["status"] != "published" {
 		t.Fatal("not published")
 	}
 	c.Get(base).AssertOK().AssertSee("Coffee grinder", "/products/grinder", "published")
@@ -412,7 +474,10 @@ func TestEntryForms(t *testing.T) {
 	c.Get("/apps/" + id + "/pages/preview?id=" + tpl).AssertNotFound().AssertSee("Nothing to preview yet")
 
 	// Delete.
-	c.Post(entry+"/delete", nil).AssertRedirect(base)
+	c.Post(entry+"/delete", nil).AssertRedirect("/pages?project=" + id)
 	c.Get(entry).AssertNotFound()
-	c.Get(base).AssertOK().AssertSee("No entries yet")
+	c.Get(base).AssertOK().AssertDontSee("Coffee grinder")
+	if len(pages.pages[id]) != 1 {
+		t.Fatal("the record's page stayed")
+	}
 }

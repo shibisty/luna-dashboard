@@ -1,49 +1,33 @@
 {{define "title"}}{{.L.T "Forms"}} · {{.App}}{{end}}
 {{define "content"}}
 <div class="page-head">
-  <div><h1>{{.L.T "Forms"}}</h1><div class="sub">{{.L.T "Entries of the templates, filled in through their forms: articles, products, team members…"}}</div></div>
-  <div class="tools">{{if .Templates}}<button type="button" data-dialog="new-entry">{{icon "add"}}{{.L.T "New entry"}}</button>{{end}}</div>
+  <div><h1>{{.L.T "Forms"}}</h1><div class="sub">{{if .Project}}{{.L.T "The forms of %s's site and what visitors sent through them." .Project.Name}}{{else}}{{.L.T "The forms of every project's site and what visitors sent through them."}}{{end}}</div></div>
 </div>
 {{if not .Projects}}{{template "no-projects" .}}{{else}}
 {{template "list-problems" .}}
 <div class="data">
   {{template "list-filters-open" .}}
-  {{template "select" (dict "name" "template" "label" (.L.T "Template") "options" .TemplateOptions)}}
-  {{template "select" (dict "name" "status" "label" (.L.T "Status") "options" .StatusOptions)}}
   {{template "list-filters-close" .}}
-  <div class="table-wrap"><table data-search>
+  <div class="table-wrap"><table class="forms" data-search>
     {{template "list-head" .}}
     <tbody>
     {{range .Rows}}
     <tr>
-      <td class="name"><a href="/apps/{{.Project.PublicID}}/pages/entries/{{.ID}}">{{.Name}}</a></td>
-      <td>{{.Template}}</td>
-      <td><code>{{pagePath .Slug}}</code></td>
-      <td>{{template "status-chip" (dict "s" .Status "L" $.L)}}</td>
+      <td class="name"><a href="/apps/{{.Project.PublicID}}/submissions/{{.ID}}">{{.Name}}</a></td>
+      <td class="muted">{{.FieldNames}}</td>
+      <td>{{if .Submissions}}{{.Submissions}}{{else}}<span class="muted">0</span>{{end}}</td>
+      <td class="muted">{{with .Last}}{{.Format "2006-01-02 15:04"}}{{else}}—{{end}}</td>
       <td>{{template "project-chip" .Project}}</td>
-      <td class="muted">{{.UpdatedAt.Format "2006-01-02 15:04"}}</td>
-      <td class="actions"><a class="icon-btn small" href="/apps/{{.Project.PublicID}}/pages/entries/{{.ID}}" title="{{$.L.T "Edit"}}" aria-label="{{$.L.T "Edit"}}">{{icon "edit"}}</a></td>
+      <td class="actions"><span class="row-actions">
+        {{if .Submissions}}<a class="icon-btn small" href="/apps/{{.Project.PublicID}}/submissions/{{.ID}}/export" download title="{{$.L.T "Download CSV"}}" aria-label="{{$.L.T "Download CSV"}}">{{icon "download"}}</a>{{end}}
+        <a class="icon-btn small" href="/apps/{{.Project.PublicID}}/pages" title="{{$.L.T "Edit in the editor"}}" aria-label="{{$.L.T "Edit in the editor"}}">{{icon "edit"}}</a>
+      </span></td>
     </tr>
     {{end}}
-    <tr class="none" {{if .Rows}}hidden{{end}}><td colspan="{{len .Cols}}">{{if or .Filtering .Rows}}{{.L.T "Nothing matches."}}{{else if .Templates}}{{.L.T "No entries yet."}}{{else}}{{.L.T "No templates yet: a template is made in the page editor (Content panel), then its entries are filled in here."}}{{end}}</td></tr>
+    <tr class="none" {{if .Rows}}hidden{{end}}><td colspan="{{len .Cols}}">{{if or .Filtering .Rows}}{{.L.T "Nothing matches."}}{{else}}{{.L.T "No forms yet. Add one in the page editor: Forms in the blocks."}}{{end}}</td></tr>
     </tbody>
   </table></div>
   {{template "list-pager" .}}
 </div>
-{{if .Templates}}
-<dialog id="new-entry" aria-labelledby="new-entry-title">
-  <form method="post" action="/apps/{{(index .Templates 0).Project.PublicID}}/pages/entries" class="dialog-form">
-    {{.CSRFField}}
-    <h2 id="new-entry-title">{{.L.T "New entry"}}</h2>
-    <label>{{.L.T "Template"}}
-      <select name="template" required data-action>
-        {{range .Templates}}<option value="{{.ID}}" data-action="/apps/{{.Project.PublicID}}/pages/entries">{{if not $.Project}}{{.Project.Name}} — {{end}}{{.Name}}</option>{{end}}
-      </select></label>
-    <label>{{.L.T "Name"}}<input name="name" maxlength="200" required></label>
-    <label><span>{{.L.T "Address"}} <span class="muted">{{.L.T "optional: made from the name"}}</span></span><input name="slug" maxlength="200" placeholder="my-entry"></label>
-    <div class="dialog-actions"><button type="button" class="text" data-close>{{.L.T "Cancel"}}</button><button>{{.L.T "Create"}}</button></div>
-  </form>
-</dialog>
-{{end}}
 {{end}}
 {{end}}

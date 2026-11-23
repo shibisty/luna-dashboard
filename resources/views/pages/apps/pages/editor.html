@@ -33,11 +33,11 @@
 <body>
   <div class="luna-bar">
     <a class="back" href="/apps/{{.Application.PublicID}}">← {{.Application.Name}}</a>
-    <span class="title">{{.L.T "Pages"}}</span>
+    <span class="title">{{.L.T "Templates"}}</span>
     <span class="spacer"></span>
     <span class="status" id="luna-status" role="status"></span>
     <button type="button" id="luna-preview" title="{{.L.T "The page or entry as the site shows it: the published design with an entry's draft values"}}">{{.L.T "Preview"}}</button>
-    <a href="/apps/{{.Application.PublicID}}/pages/entries">{{.L.T "Entry forms"}}</a>
+    <a href="/pages?project={{.Application.PublicID}}">{{.L.T "Page data"}}</a>
     {{template "prefs" .}}
   </div>
   <div id="gjs"></div>

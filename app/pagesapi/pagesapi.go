@@ -271,12 +271,14 @@ func (c *Client) Forward(w http.ResponseWriter, r *http.Request, app, path strin
 
 // Page is a page of the site as the editor lists it (no project, no values).
 type Page struct {
-	ID          string     `json:"id"`
-	Name        string     `json:"name"`
-	Slug        string     `json:"slug"`
-	PageKind    string     `json:"page_kind"` // free, entry
-	Status      string     `json:"status"`    // draft, published, changed…
-	TemplateID  *string    `json:"template_id"`
+	ID         string  `json:"id"`
+	Name       string  `json:"name"`
+	Slug       string  `json:"slug"`
+	PageKind   string  `json:"page_kind"` // free, entry
+	Status     string  `json:"status"`    // draft, published, changed…
+	TemplateID *string `json:"template_id"`
+	// A data record (grapesjs-storage 1.x): the page whose design it shows.
+	DataOf      *string    `json:"data_of"`
 	Version     int64      `json:"version"`
 	CreatedAt   time.Time  `json:"created_at"`
 	UpdatedAt   time.Time  `json:"updated_at"`
@@ -290,6 +292,42 @@ func (c *Client) Pages(ctx context.Context, app string) ([]Page, error) {
 	}
 	_, err := c.do(ctx, http.MethodGet, base(app)+"/editor/pages", nil, 0, &out)
 	return out.Items, err
+}
+
+// PageWrite is a page's title and address (PUT …/editor/pages/{id}); DataOf
+// makes it a data record of that page.
+type PageWrite struct {
+	Name   string  `json:"name"`
+	Slug   *string `json:"slug,omitempty"`
+	DataOf *string `json:"data_of,omitempty"`
+}
+
+// Page gets one page of the editor.
+func (c *Client) Page(ctx context.Context, app, id string) (Page, error) {
+	var p Page
+	_, err := c.do(ctx, http.MethodGet, base(app)+"/editor/pages/"+url.PathEscape(id), nil, 0, &p)
+	return p, err
+}
+
+// PutPage creates or changes a page's title, address and data_of (its
+// design and values stay).
+func (c *Client) PutPage(ctx context.Context, app, id string, in PageWrite) (Page, error) {
+	var p Page
+	_, err := c.do(ctx, http.MethodPut, base(app)+"/editor/pages/"+url.PathEscape(id), in, 0, &p)
+	return p, err
+}
+
+// PublishPage publishes a page (a data record needs no HTML: it shows its
+// page's design); its data (entry) is published with it.
+func (c *Client) PublishPage(ctx context.Context, app, id string) error {
+	_, err := c.do(ctx, http.MethodPost, base(app)+"/editor/pages/"+url.PathEscape(id)+"/publish", map[string]any{}, 0, nil)
+	return err
+}
+
+// DeletePage deletes a page (a data record: with its data).
+func (c *Client) DeletePage(ctx context.Context, app, id string) error {
+	_, err := c.do(ctx, http.MethodDelete, base(app)+"/editor/pages/"+url.PathEscape(id), nil, 0, nil)
+	return err
 }
 
 /* ---------------- entries, for the quick forms ---------------- */

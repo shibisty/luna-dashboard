@@ -1,7 +1,7 @@
-{{define "title"}}{{.Form.Name}} · {{.L.T "Submissions"}} · {{.Application.Name}} · {{.App}}{{end}}
+{{define "title"}}{{.Form.Name}} · {{.L.T "Forms"}} · {{.Application.Name}} · {{.App}}{{end}}
 {{define "content"}}
 <div class="page-head">
-  <div><p><a href="/submissions?project={{.Application.PublicID}}">← {{.L.T "Submissions"}}</a></p>
+  <div><p><a href="/forms?project={{.Application.PublicID}}">← {{.L.T "Forms"}}</a></p>
     <h1>{{.Form.Name}}</h1>
     <div class="sub">{{.L.T "What visitors of %s sent through this form, newest first." .Application.Name}}</div></div>
   <div class="tools">

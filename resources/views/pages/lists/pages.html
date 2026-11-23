@@ -1,37 +1,49 @@
 {{define "title"}}{{.L.T "Pages"}} · {{.App}}{{end}}
 {{define "content"}}
 <div class="page-head">
-  <div><h1>{{.L.T "Pages"}}</h1><div class="sub">{{if .Project}}{{.L.T "The pages of %s's site." .Project.Name}}{{else}}{{.L.T "The pages of every project's site."}}{{end}}</div></div>
-  <div class="tools">{{if .Project}}<a class="btn" href="/apps/{{.Project.PublicID}}/pages">{{icon "edit"}}{{.L.T "Open the page editor"}}</a>{{end}}</div>
+  <div><h1>{{.L.T "Pages"}}</h1><div class="sub">{{.L.T "The data of the pages, filled in through their templates' forms: articles, products, team members…"}}</div></div>
+  <div class="tools">{{if .Templates}}<button type="button" data-dialog="new-entry">{{icon "add"}}{{.L.T "New entry"}}</button>{{end}}</div>
 </div>
 {{if not .Projects}}{{template "no-projects" .}}{{else}}
 {{template "list-problems" .}}
 <div class="data">
   {{template "list-filters-open" .}}
+  {{template "select" (dict "name" "template" "label" (.L.T "Template") "options" .TemplateOptions)}}
   {{template "select" (dict "name" "status" "label" (.L.T "Status") "options" .StatusOptions)}}
-  {{template "select" (dict "name" "kind" "label" (.L.T "Kind") "options" .KindOptions)}}
   {{template "list-filters-close" .}}
   <div class="table-wrap"><table data-search>
     {{template "list-head" .}}
     <tbody>
     {{range .Rows}}
     <tr>
-      <td class="name"><a href="/apps/{{.Project.PublicID}}/pages">{{.Name}}</a></td>
+      <td class="name"><a href="/apps/{{.Project.PublicID}}/pages/entries/{{.ID}}">{{.Name}}</a></td>
+      <td>{{.Template}}</td>
       <td><code>{{pagePath .Slug}}</code></td>
-      <td>{{if .Entry}}{{$.L.T "Entry"}}{{else}}{{$.L.T "Page"}}{{end}}</td>
       <td>{{template "status-chip" (dict "s" .Status "L" $.L)}}</td>
       <td>{{template "project-chip" .Project}}</td>
       <td class="muted">{{.UpdatedAt.Format "2006-01-02 15:04"}}</td>
-      <td class="actions"><span class="row-actions">
-        <a class="icon-btn small" href="/apps/{{.Project.PublicID}}/pages/preview?id={{.ID}}" target="_blank" rel="noopener" title="{{$.L.T "Preview"}}" aria-label="{{$.L.T "Preview"}}">{{icon "visibility"}}</a>
-        <a class="icon-btn small" href="/apps/{{.Project.PublicID}}/pages" title="{{$.L.T "Edit"}}" aria-label="{{$.L.T "Edit"}}">{{icon "edit"}}</a>
-      </span></td>
+      <td class="actions"><a class="icon-btn small" href="/apps/{{.Project.PublicID}}/pages/entries/{{.ID}}" title="{{$.L.T "Edit"}}" aria-label="{{$.L.T "Edit"}}">{{icon "edit"}}</a></td>
     </tr>
     {{end}}
-    <tr class="none" {{if .Rows}}hidden{{end}}><td colspan="{{len .Cols}}">{{if or .Filtering .Rows}}{{.L.T "Nothing matches."}}{{else}}{{.L.T "No pages yet: make them in the page editor."}}{{end}}</td></tr>
+    <tr class="none" {{if .Rows}}hidden{{end}}><td colspan="{{len .Cols}}">{{if or .Filtering .Rows}}{{.L.T "Nothing matches."}}{{else if .Templates}}{{.L.T "No entries yet."}}{{else}}{{.L.T "No templates yet: give a page a template in Templates (the Storage panel of the editor), then fill in its pages here."}}{{end}}</td></tr>
     </tbody>
   </table></div>
   {{template "list-pager" .}}
 </div>
+{{if .Templates}}
+<dialog id="new-entry" aria-labelledby="new-entry-title">
+  <form method="post" action="/apps/{{(index .Templates 0).Project.PublicID}}/pages/entries" class="dialog-form">
+    {{.CSRFField}}
+    <h2 id="new-entry-title">{{.L.T "New entry"}}</h2>
+    <label>{{.L.T "Template"}}
+      <select name="template" required data-action>
+        {{range .Templates}}<option value="{{.ID}}" data-action="/apps/{{.Project.PublicID}}/pages/entries">{{if not $.Project}}{{.Project.Name}} — {{end}}{{.Name}}</option>{{end}}
+      </select></label>
+    <label>{{.L.T "Name"}}<input name="name" maxlength="200" required></label>
+    <label><span>{{.L.T "Address"}} <span class="muted">{{.L.T "optional: made from the name"}}</span></span><input name="slug" maxlength="200" placeholder="my-entry"></label>
+    <div class="dialog-actions"><button type="button" class="text" data-close>{{.L.T "Cancel"}}</button><button>{{.L.T "Create"}}</button></div>
+  </form>
+</dialog>
+{{end}}
 {{end}}
 {{end}}

@@ -86,9 +86,13 @@ func shell(app *fullstack.App, c *web.Ctx, l *locale.Lang, data map[string]any) 
 		switch section {
 		case "users":
 			s.Action = "/apps/" + id + "/users"
-		case "forms":
+		case "pages":
 			s.Action = "/apps/" + id + "/pages/entries"
-		case "pages", "files":
+		case "templates":
+			// The list, not the editor a picked project opens.
+			s.Keep["project"] = id
+			s.Keep["list"] = "1"
+		case "forms", "files":
 			s.Keep["project"] = id
 		}
 	}

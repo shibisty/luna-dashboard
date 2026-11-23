@@ -27,14 +27,16 @@ func TestShell(t *testing.T) {
 
 	// The frame: the sidebar's sections, the project picker, the top bar.
 	c.Get("/pages").AssertOK().AssertSee(
-		`href="/pages" class="active" aria-current="page"`, `href="/forms"`, `href="/files"`, `href="/users"`, `href="/settings"`,
+		`href="/pages" class="active" aria-current="page"`, `href="/templates"`, `href="/forms"`, `href="/files"`, `href="/users"`, `href="/settings"`,
 		"All projects", `href="/project?id=`+shop, `data-dialog="new-project"`, `action="/apps"`,
-		`action="/pages" role="search"`, `placeholder="Search pages…"`, `href="/prefs?lang=ru`, `href="/prefs?theme=dark`,
+		`action="/pages" role="search"`, `placeholder="Search entries…"`, `href="/prefs?lang=ru`, `href="/prefs?theme=dark`,
 		`<span class="avatar">D</span>`, `action="/logout"`)
 	// The search goes where the developer is.
 	c.Get("/users").AssertSee(`action="/users" role="search"`, `placeholder="Search users…"`)
 	c.Get("/apps/" + shop + "/users").AssertSee(`action="/apps/` + shop + `/users" role="search"`)
-	c.Get("/apps/"+shop+"/pages/entries").AssertSee(`action="/apps/`+shop+`/pages/entries" role="search"`, `href="/forms" class="active"`)
+	c.Get("/apps/"+shop+"/pages/entries").AssertSee(`action="/apps/`+shop+`/pages/entries" role="search"`, `href="/pages" class="active"`)
+	c.Get("/forms").AssertSee(`href="/forms" class="active"`, `placeholder="Search forms…"`)
+	c.Get("/templates").AssertSee(`href="/templates" class="active"`, `placeholder="Search pages…"`)
 	// A project's own pages pick it in the sidebar.
 	c.Get("/apps/"+shop).AssertSee(`<span class="dot">S</span>`, `href="/settings" class="active"`)
 
@@ -57,33 +59,36 @@ func TestShell(t *testing.T) {
 	apptest.New(t, app).Get("/project?id=x").AssertRedirect()
 }
 
-func TestPagesList(t *testing.T) {
+func TestTemplatesList(t *testing.T) {
 	fp := newFakePages(t)
 	app := newApp(t)
 	c := developer(t, apptest.New(t, app), "ann@example.com")
 	shop := createApp(t, c, "Shop")
 	blog := createApp(t, c, "Blog")
-	c.Get("/pages").AssertOK().AssertSee("No pages yet")
+	c.Get("/templates").AssertOK().AssertSee("No pages yet")
 	fp.pages = map[string][]map[string]any{
 		shop: {{"id": "p1", "name": "Home", "slug": "/", "page_kind": "free", "status": "published", "updated_at": "2026-11-10T10:00:00Z"},
-			{"id": "p2", "name": "Hello", "slug": "/hello", "page_kind": "entry", "status": "draft", "updated_at": "2026-11-12T10:00:00Z"}},
+			{"id": "p2", "name": "Hello", "slug": "/hello", "page_kind": "free", "status": "draft", "updated_at": "2026-11-12T10:00:00Z"},
+			{"id": "p9", "name": "Grinder", "slug": "/hello/grinder", "data_of": "p2", "status": "draft", "updated_at": "2026-11-13T10:00:00Z"}},
 		blog: {{"id": "p3", "name": "Posts", "slug": "posts", "page_kind": "free", "status": "draft", "updated_at": "2026-11-11T10:00:00Z"}},
 	}
-	r := c.Get("/pages").AssertOK().AssertSee("Home", "Hello", "Posts", "<code>/</code>", "<code>/posts</code>", "3 rows",
+	r := c.Get("/templates").AssertOK().AssertSee("Home", "Hello", "Posts", "<code>/</code>", "<code>/posts</code>", "3 rows",
 		`href="?project=`+blog+`"`, `href="/apps/`+shop+`/pages/preview?id=p1"`, `aria-sort="descending"`)
 	before(t, r, ">Hello<", ">Posts<") // newest first
 	before(t, r, ">Posts<", ">Home<")
-	r = c.Get("/pages?sort=name").AssertOK().AssertSee(`href="/pages?dir=desc&amp;sort=name"`, `aria-sort="ascending"`)
+	r = c.Get("/templates?sort=name").AssertOK().AssertSee(`href="/templates?dir=desc&amp;sort=name"`, `aria-sort="ascending"`)
 	before(t, r, ">Hello<", ">Home<")
 	before(t, r, ">Home<", ">Posts<")
-	r = c.Get("/pages?sort=name&dir=desc").AssertOK()
+	r = c.Get("/templates?sort=name&dir=desc").AssertOK()
 	before(t, r, ">Posts<", ">Hello<")
 
-	c.Get("/pages?q=HOM").AssertSee(">Home<", "1 row").AssertDontSee(">Posts<", ">Hello<")
-	c.Get("/pages?q=blog").AssertSee(">Posts<").AssertDontSee(">Home<")
-	c.Get("/pages?status=draft").AssertSee(">Hello<", ">Posts<").AssertDontSee(">Home<")
-	c.Get("/pages?kind=entry").AssertSee(">Hello<").AssertDontSee(">Home<", ">Posts<")
-	c.Get("/pages?project="+blog).AssertSee(">Posts<", `href="/apps/`+blog+`/pages"`).AssertDontSee(">Home<")
+	c.Get("/templates?q=HOM").AssertSee(">Home<", "1 row").AssertDontSee(">Posts<", ">Hello<")
+	c.Get("/templates?q=blog").AssertSee(">Posts<").AssertDontSee(">Home<")
+	c.Get("/templates?status=draft").AssertSee(">Hello<", ">Posts<").AssertDontSee(">Home<")
+	c.Get("/templates").AssertDontSee(">Grinder<") // a data record: Pages
+	// A picked project opens its page editor (luna-studio); ?list=1 is its list.
+	c.Get("/templates?project=" + blog).AssertRedirect("/apps/" + blog + "/pages")
+	c.Get("/templates?project="+blog+"&list=1").AssertSee(">Posts<", `href="/apps/`+blog+`/pages"`).AssertDontSee(">Home<")
 
 	// Pages of 25 rows.
 	var many []map[string]any
@@ -91,31 +96,31 @@ func TestPagesList(t *testing.T) {
 		many = append(many, map[string]any{"id": "m" + string(rune('a'+i)), "name": "Page " + string(rune('a'+i)), "slug": "x", "page_kind": "free", "status": "draft", "updated_at": "2026-11-01T10:00:00Z"})
 	}
 	fp.pages[blog] = many
-	c.Get("/pages?project="+blog+"&sort=name").AssertSee("1–25", "30", `rel="next"`, "Page y").AssertDontSee("Page z", `rel="prev"`)
-	c.Get("/pages?project="+blog+"&sort=name&page=2").AssertSee("26–30", "Page z", `rel="prev"`).AssertDontSee(`rel="next"`, ">Page a<")
-	c.Get("/pages?project=" + blog + "&page=99").AssertOK().AssertSee("26–30")
+	c.Get("/templates?list=1&project="+blog+"&sort=name").AssertSee("1–25", "30", `rel="next"`, "Page y").AssertDontSee("Page z", `rel="prev"`)
+	c.Get("/templates?list=1&project="+blog+"&sort=name&page=2").AssertSee("26–30", "Page z", `rel="prev"`).AssertDontSee(`rel="next"`, ">Page a<")
+	c.Get("/templates?list=1&project=" + blog + "&page=99").AssertOK().AssertSee("26–30")
 
 	// Without luna-pages the list says so.
 	t.Setenv("LUNA_PAGES_URL", "")
 	c2 := developer(t, apptest.New(t, newApp(t)), "bob@example.com")
 	createApp(t, c2, "Mine")
-	c2.Get("/pages").AssertOK().AssertSee(`class="alert"`, "Mine:", "not connected")
+	c2.Get("/templates").AssertOK().AssertSee(`class="alert"`, "Mine:", "not connected")
 }
 
-func TestFormsList(t *testing.T) {
+func TestPagesList(t *testing.T) {
 	fp := newFakePages(t)
 	app := newApp(t)
 	c := developer(t, apptest.New(t, app), "ann@example.com")
 	shop := createApp(t, c, "Shop")
-	c.Get("/forms").AssertOK().AssertSee("No templates yet").AssertDontSee(`data-dialog="new-entry"`)
+	c.Get("/pages").AssertOK().AssertSee("No templates yet").AssertDontSee(`data-dialog="new-entry"`)
 	fp.templates["t1"] = map[string]any{"id": "t1", "name": "Article", "fields": []any{}, "version": 1, "updated_at": "2026-11-11T10:00:00Z"}
 	fp.entries["e1"] = map[string]any{"id": "e1", "template_id": "t1", "name": "Hello", "slug": "/hello", "status": "draft", "version": 1}
 	fp.entries["e2"] = map[string]any{"id": "e2", "template_id": "t1", "name": "News", "slug": "/news", "status": "published", "version": 1}
-	c.Get("/forms").AssertOK().AssertSee(">Hello<", ">News<", "Article", `href="/apps/`+shop+`/pages/entries/e1"`,
+	c.Get("/pages").AssertOK().AssertSee(">Hello<", ">News<", "Article", `href="/apps/`+shop+`/pages/entries/e1"`,
 		`data-dialog="new-entry"`, `action="/apps/`+shop+`/pages/entries"`, `<option value="t1" data-action="/apps/`+shop+`/pages/entries">Shop — Article</option>`)
-	c.Get("/forms?status=published").AssertSee(">News<").AssertDontSee(">Hello<")
-	c.Get("/forms?template=Article&q=hel").AssertSee(">Hello<").AssertDontSee(">News<")
-	c.Get("/forms?template=Other").AssertSee("Nothing matches").AssertDontSee(">Hello<")
+	c.Get("/pages?status=published").AssertSee(">News<").AssertDontSee(">Hello<")
+	c.Get("/pages?template=Article&q=hel").AssertSee(">Hello<").AssertDontSee(">News<")
+	c.Get("/pages?template=Other").AssertSee("Nothing matches").AssertDontSee(">Hello<")
 }
 
 func TestFilesList(t *testing.T) {

@@ -64,6 +64,21 @@ errors are translated by pattern (`The {field} field is required.`), field names
 `field:` keys. The editor gets GrapesJS' Russian locale, Russian block labels and button
 tooltips; plugins without a Russian locale stay English.
 
+## The sidebar
+
+- **Pages** (`/pages`): the data of the pages, the entries of every template, edited in forms
+  here (`/apps/{app}/pages/entries/{entry}`). A new entry is a data record (grapesjs-storage
+  1.x): a page of its own (`data_of`) that shows the design of the page that has the template,
+  at the address given or the owner's plus the name (`/products/coffee-grinder`). Saving keeps
+  the record page's title and address; publishing publishes the page and its data with it;
+  deleting deletes the page. A template no page has yet takes no entries.
+- **Templates** (`/templates`): the designs. With a project picked it opens the project's page
+  editor (luna-studio) right away; with all projects (or `?list=1`) it lists their pages, data
+  records left out.
+- **Forms** (`/forms`): the sites' forms and what visitors sent (below); `/submissions`, the old
+  address, redirects here.
+- **Files**, **Users**, **Settings**.
+
 ## The site editor
 
 `/apps/{app}/pages` is GrapesJS 0.23 with
@@ -201,7 +216,7 @@ admin API: forms with `ETag`/`If-Match`, submissions; the session cookie and `X-
 studio's token under `/studio/v1/apps/{app}/forms/api/…`), and is told the address published
 sites post to (`submitUrl`, from luna-forms' `info`). luna-pages points every published form there.
 
-**Submissions** in the sidebar lists the forms of one project or all of them, with how many
+**Forms** in the sidebar lists the forms of one project or all of them, with how many
 submissions each has and the newest. A form's page (`/apps/{app}/submissions/{form}`) is a table
 with a column per field, newest first, 50 a page; files visitors sent are private files in
 luna-files ("Form uploads/<form>") and link to their page. A submission is deleted with its

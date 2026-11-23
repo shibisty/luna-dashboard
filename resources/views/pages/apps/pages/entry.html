@@ -1,6 +1,6 @@
 {{define "title"}}{{.Entry.Name}} · {{.Application.Name}} · {{.App}}{{end}}
 {{define "content"}}
-<p><a href="{{.PagesURL}}/entries">← {{.L.T "Entries of %s" .Application.Name}}</a></p>
+<p><a href="/pages?project={{.Application.PublicID}}">← {{.L.T "Pages of %s" .Application.Name}}</a></p>
 <h1>{{.Entry.Name}}</h1>
 <p class="muted">{{with .Template.Name}}{{.}}{{else}}{{$.L.T "(template gone)"}}{{end}} · <span class="badge">{{.L.T .Entry.Status}}</span> · {{.L.T "version %d" .Entry.Version}}
   · <a href="{{.PagesURL}}/preview?id={{.Entry.ID}}" target="_blank" rel="noopener">{{.L.T "Preview"}}</a></p>

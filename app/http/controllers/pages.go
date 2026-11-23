@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"fullstack"
 	auth "fullstack-passport"
@@ -168,7 +169,7 @@ func (h Pages) Editor(c *web.Ctx) error {
 		if err != nil {
 			h.App.Log.Error("forms: info", "error", err)
 		} else {
-			forms = map[string]any{"api": formsURL(a) + "/api", "submitUrl": info.SubmitURL, "runtime": info.RuntimeURL, "files": info.Files, "submissions": "/submissions?project=" + a.PublicID}
+			forms = map[string]any{"api": formsURL(a) + "/api", "submitUrl": info.SubmitURL, "runtime": info.RuntimeURL, "files": info.Files, "submissions": "/forms?project=" + a.PublicID}
 		}
 	}
 	cfg, err := json.Marshal(map[string]any{
@@ -341,21 +342,37 @@ func (h Pages) CreateEntry(c *web.Ctx) error {
 	if err != nil {
 		return h.unavailable(c, a, err)
 	}
+	// An entry is a data record (grapesjs-storage 1.x): a page of its own
+	// that shows the design of the page that has the template.
+	owner, err := templatePage(c.Context(), cl, a.PublicID, t.ID)
+	if err != nil {
+		return h.unavailable(c, a, err)
+	}
+	if owner == nil {
+		return h.entries(c, http.StatusUnprocessableEntity, validation.Errors{"template": {
+			"No page shows this template yet: in Templates, give a page this template (the Storage panel), then add its entries here."}}, in)
+	}
 	values := map[string]json.RawMessage{}
 	for _, f := range t.Fields {
 		if len(f.Default) > 0 {
 			values[f.Name] = f.Default
 		}
 	}
-	w := pagesapi.EntryWrite{TemplateID: t.ID, Name: strings.TrimSpace(in.Name), Values: values}
-	if s := strings.TrimSpace(in.Slug); s != "" {
-		w.Slug = &s
+	name := strings.TrimSpace(in.Name)
+	slug := recordSlug(owner.Slug, strings.TrimSpace(in.Slug), name)
+	id := newID()
+	if _, err := cl.PutPage(c.Context(), a.PublicID, id, pagesapi.PageWrite{Name: name, Slug: &slug, DataOf: &owner.ID}); err != nil {
+		if errs, ok := pagesErrors(err); ok {
+			return h.entries(c, http.StatusUnprocessableEntity, errs, in)
+		}
+		return h.unavailable(c, a, err)
 	}
-	e, err := cl.PutEntry(c.Context(), a.PublicID, newID(), w, 0)
-	if errs, ok := pagesErrors(err); ok {
-		return h.entries(c, http.StatusUnprocessableEntity, errs, in)
-	}
+	e, err := cl.PutEntry(c.Context(), a.PublicID, id, pagesapi.EntryWrite{TemplateID: t.ID, Name: name, Slug: &slug, Values: values}, 0)
 	if err != nil {
+		_ = cl.DeletePage(c.Context(), a.PublicID, id) // no page without its data
+		if errs, ok := pagesErrors(err); ok {
+			return h.entries(c, http.StatusUnprocessableEntity, errs, in)
+		}
 		return h.unavailable(c, a, err)
 	}
 	return c.Redirect(http.StatusSeeOther, entryURL(a, e.ID))
@@ -435,8 +452,26 @@ func (h Pages) saveEntry(c *web.Ctx, publish bool) error {
 		return h.entry(c, a, http.StatusUnprocessableEntity, t, shown, values, errs, "")
 	}
 	saved, err := cl.PutEntry(c.Context(), a.PublicID, e.ID, pagesapi.EntryWrite{Name: name, Slug: &slug, Values: values}, version)
-	if err == nil && publish {
-		_, err = cl.PublishEntry(c.Context(), a.PublicID, e.ID, saved.Version)
+	// A data record's page carries the title and the address; publishing it
+	// publishes the data with it. An entry without a page (before
+	// grapesjs-storage 1.x) is published by itself.
+	if err == nil {
+		var rec pagesapi.Page
+		rec, err = cl.Page(c.Context(), a.PublicID, e.ID)
+		switch {
+		case errors.Is(err, pagesapi.ErrNotFound) || (err == nil && rec.DataOf == nil):
+			err = nil
+			if publish {
+				_, err = cl.PublishEntry(c.Context(), a.PublicID, e.ID, saved.Version)
+			}
+		case err == nil:
+			if rec.Name != name || rec.Slug != slug {
+				_, err = cl.PutPage(c.Context(), a.PublicID, e.ID, pagesapi.PageWrite{Name: name, Slug: &slug, DataOf: rec.DataOf})
+			}
+			if err == nil && publish {
+				err = cl.PublishPage(c.Context(), a.PublicID, e.ID)
+			}
+		}
 	}
 	switch {
 	case errors.Is(err, pagesapi.ErrVersion):
@@ -464,10 +499,18 @@ func (h Pages) DeleteEntry(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if err := cl.DeleteEntry(c.Context(), a.PublicID, e.ID, e.Version); err != nil && !errors.Is(err, pagesapi.ErrNotFound) {
+	// A data record's page goes, and its data with it.
+	rec, err := cl.Page(c.Context(), a.PublicID, e.ID)
+	switch {
+	case err == nil && rec.DataOf != nil:
+		err = cl.DeletePage(c.Context(), a.PublicID, e.ID)
+	case err == nil || errors.Is(err, pagesapi.ErrNotFound):
+		err = cl.DeleteEntry(c.Context(), a.PublicID, e.ID, e.Version)
+	}
+	if err != nil && !errors.Is(err, pagesapi.ErrNotFound) {
 		return h.unavailable(c, a, err)
 	}
-	return c.Redirect(http.StatusSeeOther, pagesURL(a)+"/entries")
+	return c.Redirect(http.StatusSeeOther, "/pages?project="+a.PublicID)
 }
 
 // pagesErrors turns luna-pages' 422 into form errors: "field.price" is the
@@ -493,6 +536,67 @@ func add(errs validation.Errors, key, msg string) validation.Errors {
 	}
 	errs[key] = append(errs[key], msg)
 	return errs
+}
+
+// templatePage is the page that has the template (its own data is of it):
+// the design its data records show. nil: no page has it.
+func templatePage(ctx context.Context, cl *pagesapi.Client, app, template string) (*pagesapi.Page, error) {
+	pages, err := cl.Pages(ctx, app)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := cl.Entries(ctx, app, template)
+	if err != nil {
+		return nil, err
+	}
+	of := map[string]bool{}
+	for _, e := range entries {
+		if e.TemplateID == template {
+			of[e.ID] = true
+		}
+	}
+	for i := range pages {
+		if pages[i].DataOf == nil && of[pages[i].ID] {
+			return &pages[i], nil
+		}
+	}
+	return nil, nil
+}
+
+// recordSlug is a new data record's address: the one given (under the
+// page's own when it is not a path), else the page's and the name's.
+func recordSlug(owner, given, name string) string {
+	base := strings.TrimRight(owner, "/")
+	if given != "" {
+		if strings.HasPrefix(given, "/") {
+			return given
+		}
+		return base + "/" + given
+	}
+	return base + "/" + slugify(name)
+}
+
+// slugify is a name as an address segment: lower-case letters and digits
+// joined by dashes (other letters are kept: luna-pages says what it takes).
+func slugify(name string) string {
+	var b strings.Builder
+	dash := false
+	for _, r := range strings.ToLower(name) {
+		switch {
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			if dash && b.Len() > 0 {
+				b.WriteByte('-')
+			}
+			b.WriteRune(r)
+			dash = false
+		default:
+			dash = true
+		}
+	}
+	if b.Len() == 0 {
+		return "item"
+	}
+	return b.String()
 }
 
 func newID() string {

@@ -168,9 +168,10 @@ func TestSubmissions(t *testing.T) {
 	}
 
 	// The sidebar's list: forms with counts, the newest first.
-	r := c.Get("/submissions").AssertOK().AssertSee("Contact us", "Newsletter", "Email, CV, agree", "2026-11-20 12:00", "/apps/"+id+"/submissions/contact")
+	r := c.Get("/forms").AssertOK().AssertSee("Contact us", "Newsletter", "Email, CV, agree", "2026-11-20 12:00", "/apps/"+id+"/submissions/contact")
 	before(t, r, "Contact us", "Newsletter")
-	c.Get("/submissions?q=news").AssertOK().AssertSee("Newsletter").AssertDontSee("Contact us")
+	c.Get("/forms?q=news").AssertOK().AssertSee("Newsletter").AssertDontSee("Contact us")
+	c.Get("/submissions?q=news").AssertRedirect("/forms?q=news") // the old address
 
 	// A form's submissions: a column per field, files linked to luna-files.
 	page := "/apps/" + id + "/submissions/contact"
@@ -194,7 +195,7 @@ func TestSubmissions(t *testing.T) {
 	// Another developer sees none of it.
 	other := developer(t, apptest.New(t, app), "bob@example.com")
 	other.Get(page).AssertNotFound()
-	other.Get("/submissions").AssertOK().AssertDontSee("Contact us")
+	other.Get("/forms").AssertOK().AssertDontSee("Contact us")
 }
 
 func TestSubmissionsWithoutLunaForms(t *testing.T) {
@@ -206,5 +207,5 @@ func TestSubmissionsWithoutLunaForms(t *testing.T) {
 	c.Get("/apps/" + id + "/submissions/contact").AssertStatus(http.StatusBadGateway).AssertSee("LUNA_FORMS_URL")
 	c.GetJSON("/apps/" + id + "/forms/api/forms").AssertStatus(http.StatusBadGateway)
 	c.Get("/apps/"+id+"/pages").AssertOK().AssertSee(`"forms":null`)
-	c.Get("/submissions").AssertOK().AssertSee("luna-forms is not connected")
+	c.Get("/forms").AssertOK().AssertSee("luna-forms is not connected")
 }

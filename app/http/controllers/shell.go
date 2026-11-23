@@ -24,9 +24,9 @@ const SidebarCookie = "luna_sidebar"
 
 // Sections of the sidebar, in order.
 var sections = []struct{ Key, Path, Title, Icon string }{
-	{"pages", "/pages", "Pages", "web"},
-	{"forms", "/forms", "Forms", "assignment"},
-	{"submissions", "/submissions", "Submissions", "inbox"},
+	{"pages", "/pages", "Pages", "description"},
+	{"templates", "/templates", "Templates", "web"},
+	{"forms", "/forms", "Forms", "inbox"},
 	{"files", "/files", "Files", "folder"},
 	{"users", "/users", "Users", "people"},
 	{"settings", "/settings", "Settings", "settings"},
@@ -43,10 +43,10 @@ func sectionOf(p string) string {
 	switch {
 	case p == "/pages" || strings.HasPrefix(p, "/pages/"):
 		return "pages"
-	case p == "/forms" || strings.HasPrefix(p, "/forms/"):
+	case p == "/templates" || strings.HasPrefix(p, "/templates/"):
+		return "templates"
+	case p == "/forms" || strings.HasPrefix(p, "/forms/") || p == "/submissions":
 		return "forms"
-	case p == "/submissions" || strings.HasPrefix(p, "/submissions/"):
-		return "submissions"
 	case p == "/files" || strings.HasPrefix(p, "/files/"):
 		return "files"
 	case p == "/users" || strings.HasPrefix(p, "/users/"):
@@ -58,11 +58,11 @@ func sectionOf(p string) string {
 		parts := strings.Split(rest, "/")
 		switch {
 		case len(parts) >= 3 && parts[1] == "pages" && parts[2] == "entries":
-			return "forms"
+			return "pages" // the data of the pages
 		case len(parts) >= 2 && parts[1] == "pages":
-			return "pages"
+			return "templates" // the page editor (luna-studio)
 		case len(parts) >= 2 && (parts[1] == "forms" || parts[1] == "submissions"):
-			return "submissions"
+			return "forms"
 		case len(parts) >= 2 && parts[1] == "files":
 			return "files"
 		case len(parts) >= 2 && parts[1] == "users":
@@ -157,12 +157,12 @@ type Search struct {
 }
 
 var searchOf = map[string]Search{
-	"pages":       {Action: "/pages", Placeholder: "Search pages"},
-	"forms":       {Action: "/forms", Placeholder: "Search entries"},
-	"submissions": {Action: "/submissions", Placeholder: "Search forms"},
-	"files":       {Action: "/files", Placeholder: "Search files"},
-	"users":       {Action: "/users", Placeholder: "Search users"},
-	"settings":    {Action: "/settings", Placeholder: "Search keys and projects"},
+	"pages":     {Action: "/pages", Placeholder: "Search entries"},
+	"templates": {Action: "/templates", Placeholder: "Search pages"},
+	"forms":     {Action: "/forms", Placeholder: "Search forms"},
+	"files":     {Action: "/files", Placeholder: "Search files"},
+	"users":     {Action: "/users", Placeholder: "Search users"},
+	"settings":  {Action: "/settings", Placeholder: "Search keys and projects"},
 }
 
 // initials of a name for the avatar ("Ann Lee" → "AL").

@@ -316,17 +316,22 @@ func (r PageRow) Entry() bool { return r.PageKind == "entry" }
 // Published reports whether the page is live.
 func (r PageRow) Published() bool { return r.Status == "published" }
 
-// Pages is /pages: every page of the sites.
-func (h Lists) Pages(c *web.Ctx) error {
+// Templates is /templates: the designs of the sites. A picked project opens
+// its page editor (luna-studio) right away; all projects list their pages
+// (not the data records: they are in Pages) to open one's editor.
+func (h Lists) Templates(c *web.Ctx) error {
 	ls, err := h.open(c, "updated", true)
 	if err != nil {
 		return err
+	}
+	if ls.project != nil && c.Query("list") == "" {
+		return c.Redirect(http.StatusSeeOther, "/apps/"+ls.project.PublicID+"/pages")
 	}
 	cl, err := fullstack.Make[*pagesapi.Client](h.App)
 	if err != nil {
 		return err
 	}
-	status, kind := c.Query("status"), c.Query("kind")
+	status := c.Query("status")
 	var rows []PageRow
 	ls.each(func(ctx context.Context, a models.Application) error {
 		if !cl.Configured() {
@@ -346,8 +351,8 @@ func (h Lists) Pages(c *web.Ctx) error {
 			if status != "" && (p.Status == "published") != (status == "published") {
 				continue
 			}
-			if kind != "" && (p.PageKind == "entry") != (kind == "entry") {
-				continue
+			if p.DataOf != nil {
+				continue // a data record: Pages
 			}
 			if !ls.matches(p.Name, p.Slug, a.Name) {
 				continue
@@ -364,16 +369,15 @@ func (h Lists) Pages(c *web.Ctx) error {
 		"updated": func(a, b PageRow) int { return byTime(a.UpdatedAt, b.UpdatedAt) },
 	}, "updated")
 	shown, pager := paged(ls, rows)
-	cols := ls.cols([3]string{"name", "Name", "name"}, [3]string{"slug", "Address", ""}, [3]string{"", "Kind", ""},
+	cols := ls.cols([3]string{"name", "Name", "name"}, [3]string{"slug", "Address", ""},
 		[3]string{"status", "Status", ""}, [3]string{"project", "Project", ""}, [3]string{"updated", "Updated", ""}, [3]string{"", "", "actions"})
-	return c.HTML(http.StatusOK, "pages/lists/pages", page(h.App, c, ls.data(map[string]any{
+	return c.HTML(http.StatusOK, "pages/lists/templates", page(h.App, c, ls.data(map[string]any{
 		"Rows": shown, "Cols": cols, "Pager": pager,
 		"StatusOptions": ls.options(status, "", "Any status", "published", "Published", "draft", "Draft"),
-		"KindOptions":   ls.options(kind, "", "Any kind", "free", "Pages", "entry", "Entries"),
 	})))
 }
 
-/* ---------------- forms (entries of templates) ---------------- */
+/* ---------------- pages (the data: entries of templates) ---------------- */
 
 // EntryRow is an entry: a page filled in through its template's form.
 type EntryRow struct {
@@ -389,8 +393,9 @@ type TemplateChoice struct {
 	Name    string
 }
 
-// Forms is /forms: the entries of every template.
-func (h Lists) Forms(c *web.Ctx) error {
+// Pages is /pages: the data of the pages, the entries of every template
+// (data records and the pages' own), edited in their forms.
+func (h Lists) Pages(c *web.Ctx) error {
 	ls, err := h.open(c, "updated", true)
 	if err != nil {
 		return err
@@ -413,6 +418,25 @@ func (h Lists) Forms(c *web.Ctx) error {
 		entries, err := cl.Entries(ctx, a.PublicID, "")
 		if err != nil {
 			return err
+		}
+		// A data record's address and state are its page's.
+		pages, err := cl.Pages(ctx, a.PublicID)
+		if err != nil {
+			return err
+		}
+		byID := map[string]pagesapi.Page{}
+		for _, p := range pages {
+			byID[p.ID] = p
+		}
+		for i := range entries {
+			if p, ok := byID[entries[i].ID]; ok {
+				if entries[i].Slug == "" {
+					entries[i].Slug = p.Slug
+				}
+				if p.DataOf != nil {
+					entries[i].Status = p.Status
+				}
+			}
 		}
 		if len(entries) > perProject {
 			entries = entries[:perProject]
@@ -465,7 +489,7 @@ func (h Lists) Forms(c *web.Ctx) error {
 			tplOpts = append(tplOpts, Option{Value: ch.Name, Title: ch.Name, Selected: tpl == ch.Name})
 		}
 	}
-	return c.HTML(http.StatusOK, "pages/lists/forms", page(h.App, c, ls.data(map[string]any{
+	return c.HTML(http.StatusOK, "pages/lists/pages", page(h.App, c, ls.data(map[string]any{
 		"Rows": shown, "Cols": cols, "Pager": pager, "Templates": choices,
 		"StatusOptions":   ls.options(status, "", "Any status", "published", "Published", "draft", "Draft"),
 		"TemplateOptions": tplOpts,

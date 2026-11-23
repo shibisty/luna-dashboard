@@ -1,6 +1,6 @@
-{{define "title"}}{{.L.T "Submissions"}} · {{.Application.Name}} · {{.App}}{{end}}
+{{define "title"}}{{.L.T "Forms"}} · {{.Application.Name}} · {{.App}}{{end}}
 {{define "content"}}
-<p><a href="/submissions?project={{.Application.PublicID}}">← {{.L.T "Submissions"}}</a></p>
-<h1>{{.L.T "Submissions"}}</h1>
+<p><a href="/forms?project={{.Application.PublicID}}">← {{.L.T "Forms"}}</a></p>
+<h1>{{.L.T "Forms"}}</h1>
 <p class="error">{{.L.T .Message}}</p>
 {{end}}

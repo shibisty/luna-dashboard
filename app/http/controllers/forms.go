@@ -299,9 +299,18 @@ type FormRow struct {
 	Last        *time.Time
 }
 
-// Submissions is /submissions: the forms of every project with how many
-// submissions they have and the newest.
-func (h Lists) Submissions(c *web.Ctx) error {
+// OldSubmissions is the old address of Forms (/submissions).
+func OldSubmissions(c *web.Ctx) error {
+	to := "/forms"
+	if q := c.R.URL.RawQuery; q != "" {
+		to += "?" + q
+	}
+	return c.Redirect(http.StatusMovedPermanently, to)
+}
+
+// Forms is /forms: the forms of every project with how many submissions
+// they have and the newest.
+func (h Lists) Forms(c *web.Ctx) error {
 	ls, err := h.open(c, "last", true)
 	if err != nil {
 		return err
@@ -357,7 +366,7 @@ func (h Lists) Submissions(c *web.Ctx) error {
 	shown, pager := paged(ls, rows)
 	cols := ls.cols([3]string{"name", "Form", "name"}, [3]string{"", "Fields", ""}, [3]string{"submissions", "Submissions", ""},
 		[3]string{"last", "Last submission", ""}, [3]string{"project", "Project", ""}, [3]string{"", "", "actions"})
-	return c.HTML(http.StatusOK, "pages/lists/submissions", page(h.App, c, ls.data(map[string]any{
+	return c.HTML(http.StatusOK, "pages/lists/forms", page(h.App, c, ls.data(map[string]any{
 		"Rows": shown, "Cols": cols, "Pager": pager,
 	})))
 }

@@ -1,0 +1,23 @@
+{{define "title"}}{{.Doc.Title}} · {{.L.T "Docs"}} · Luna{{end}}
+{{define "content"}}
+<div class="wrap docs">
+  <nav class="docs-nav" aria-label="{{.L.T "Guides"}}">
+    <h3>{{.L.T "Guides"}}</h3>
+    {{range .Docs}}<a href="/docs/{{.Slug}}"{{if eq .Slug $.Doc.Slug}} aria-current="page"{{end}}>{{.Title}}</a>{{end}}
+  </nav>
+  <article class="prose"{{if ne .Doc.Lang .Lang.Code}} lang="{{.Doc.Lang}}"{{end}}>
+    <h1>{{.Doc.Title}}</h1>
+    <p class="lede">{{.Doc.Description}}</p>
+    {{.Body}}
+    <nav class="pager" aria-label="{{.L.T "Next and previous guides"}}">
+      {{with .Prev}}<a href="/docs/{{.Slug}}"><small>← {{$.L.T "Previous"}}</small>{{.Title}}</a>{{end}}
+      {{with .Next}}<a class="next" href="/docs/{{.Slug}}"><small>{{$.L.T "Next"}} →</small>{{.Title}}</a>{{end}}
+    </nav>
+  </article>
+  <aside class="toc">
+    {{if .Toc}}<h3>{{.L.T "On this page"}}</h3>
+    {{range .Toc}}<a href="#{{.ID}}">{{.Title}}</a>{{end}}{{end}}
+    <a class="md" href="/docs/{{.Doc.Slug}}.md">{{icon "description"}}Markdown</a>
+  </aside>
+</div>
+{{end}}

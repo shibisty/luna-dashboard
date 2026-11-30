@@ -1,0 +1,244 @@
+{{/* The public site's frame (landing, guides, legal pages), the cookie
+   banner and Google Analytics, loaded only after the visitor agrees. */}}
+
+{{define "analytics"}}{{if and .Analytics (eq .Consent "granted")}}
+  <script async src="https://www.googletagmanager.com/gtag/js?id={{.Analytics}}"></script>
+  <script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', {{.Analytics}});</script>
+{{end}}{{if .Site}}{{template "site-styles" .}}{{end}}{{end}}
+
+{{define "consent"}}{{if .Analytics}}
+<div class="consent" id="consent" role="region" aria-label="{{.L.T "Cookies"}}" data-ga="{{.Analytics}}" {{if .Consent}}hidden{{end}}>
+  <p>{{.L.T "We would like to use Google Analytics cookies to see which pages are used. They load only if you agree."}} <a href="/privacy">{{.L.T "Privacy policy"}}</a></p>
+  <div class="consent-actions">
+    <button type="button" class="text" data-consent="denied">{{.L.T "Decline"}}</button>
+    <button type="button" data-consent="granted">{{.L.T "Accept"}}</button>
+  </div>
+</div>
+<script>
+(function () {
+  var box = document.getElementById('consent');
+  function load(id) {
+    if (window.gtag) return;
+    var s = document.createElement('script');
+    s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+    document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date()); gtag('config', id);
+  }
+  function forget() {
+    // Google's cookies go when the visitor takes the consent back.
+    document.cookie.split(';').forEach(function (c) {
+      var name = c.split('=')[0].trim();
+      if (/^_ga/.test(name)) {
+        var host = location.hostname, parts = host.split('.');
+        document.cookie = name + '=;path=/;max-age=0';
+        for (var i = 0; i < parts.length - 1; i++) document.cookie = name + '=;path=/;max-age=0;domain=.' + parts.slice(i).join('.');
+      }
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-consent]');
+    if (b) {
+      var v = b.getAttribute('data-consent');
+      document.cookie = 'luna_consent=' + v + ';path=/;max-age=31536000;samesite=lax' + (location.protocol === 'https:' ? ';secure' : '');
+      box.hidden = true;
+      if (v === 'granted') load(box.getAttribute('data-ga')); else forget();
+      return;
+    }
+    if (e.target.closest('[data-consent-open]')) { e.preventDefault(); box.hidden = false; box.querySelector('[data-consent=granted]').focus(); }
+  });
+})();
+</script>
+{{end}}{{end}}
+
+{{define "sitebar"}}
+<header class="sitebar">
+  <div class="wrap">
+    <a class="logo" href="/" aria-label="Luna">{{icon "moon"}}<span class="label">Luna</span></a>
+    <nav class="sitenav" aria-label="{{.L.T "Site"}}">
+      <a href="/#features"{{if eq .Path "/"}} class="here"{{end}}>{{.L.T "Features"}}</a>
+      <a href="/docs"{{if hasPrefix .Path "/docs"}} class="here" aria-current="page"{{end}}>{{.L.T "Docs"}}</a>
+      <a href="/docs/luna-studio">Luna Studio</a>
+    </nav>
+    <span class="spacer"></span>
+    {{template "lang-menu" .}}
+    {{template "theme-toggle" .}}
+    {{if .Me}}
+      <a class="btn" href="/pages">{{.L.T "Open the dashboard"}}</a>
+    {{else}}
+      <a class="text-btn hide-sm" href="/login">{{.L.T "Log in"}}</a>
+      <a class="btn" href="/register">{{.L.T "Get started"}}</a>
+    {{end}}
+  </div>
+</header>
+{{end}}
+
+{{define "sitefooter"}}
+<footer class="sitefooter">
+  <div class="wrap">
+    <div class="foot-brand">
+      <a class="logo" href="/">{{icon "moon"}}<span class="label">Luna</span></a>
+      <p class="muted">{{.L.T "A backend for websites and apps."}}</p>
+    </div>
+    <nav aria-label="{{.L.T "Product"}}">
+      <h3>{{.L.T "Product"}}</h3>
+      <a href="/#features">{{.L.T "Features"}}</a>
+      <a href="/docs">{{.L.T "Docs"}}</a>
+      <a href="/docs/getting-started">{{.L.T "Getting started"}}</a>
+      <a href="/docs/luna-studio">Luna Studio</a>
+    </nav>
+    <nav aria-label="{{.L.T "Developers"}}">
+      <h3>{{.L.T "Developers"}}</h3>
+      <a href="/docs/projects-and-keys">{{.L.T "API keys"}}</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/llms-full.txt">llms-full.txt</a>
+    </nav>
+    <nav aria-label="{{.L.T "Legal"}}">
+      <h3>{{.L.T "Legal"}}</h3>
+      <a href="/terms">{{.L.T "Terms of service"}}</a>
+      <a href="/privacy">{{.L.T "Privacy policy"}}</a>
+      {{if .Analytics}}<a href="#consent" data-consent-open>{{.L.T "Cookie settings"}}</a>{{end}}
+    </nav>
+  </div>
+  <div class="wrap foot-bottom muted">© {{.Year}} Luna</div>
+</footer>
+{{end}}
+
+{{define "site-styles"}}<style>
+  body.site { display: flex; flex-direction: column; min-height: 100vh; background: var(--paper); }
+  body.site main { flex: 1; width: 100%; max-width: none; padding: 0; margin: 0; }
+  .wrap { width: 100%; max-width: 72rem; margin: 0 auto; padding: 0 24px; }
+  .sitebar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--paper) 88%, transparent);
+    backdrop-filter: saturate(1.8) blur(10px); -webkit-backdrop-filter: saturate(1.8) blur(10px); border-bottom: 1px solid var(--divider); }
+  .sitebar .wrap { display: flex; align-items: center; gap: 8px; min-height: 64px; }
+  .sitebar .logo, .sitefooter .logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; font-size: 1.25rem; color: var(--text); }
+  .sitebar .logo .i, .sitefooter .logo .i { width: 28px; height: 28px; fill: var(--primary); }
+  .sitebar .logo:hover, .sitefooter .logo:hover { text-decoration: none; }
+  .sitenav { display: flex; gap: 4px; margin-left: 24px; }
+  .sitenav a { padding: 6px 12px; border-radius: 8px; color: var(--text-2); font-weight: 500; font-size: .9375rem; }
+  .sitenav a:hover { background: var(--hover-strong); color: var(--text); text-decoration: none; }
+  .sitenav a.here { color: var(--primary); }
+  .sitebar .btn { margin-left: 8px; }
+
+  /* Landing */
+  .hero { padding: 72px 0 56px; background:
+      radial-gradient(60rem 30rem at 85% -10%, var(--primary-selected), transparent 70%),
+      radial-gradient(40rem 24rem at -10% 10%, color-mix(in srgb, var(--primary) 6%, transparent), transparent 70%); }
+  .hero .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; font-size: .8125rem; font-weight: 500;
+    color: var(--primary); background: var(--primary-selected); }
+  .hero h1 { font-size: clamp(2.25rem, 4.6vw, 3.5rem); line-height: 1.1; font-weight: 500; letter-spacing: -.02em; margin: 20px 0 20px; }
+  .hero h1 em { font-style: normal; color: var(--primary); }
+  .lead { font-size: 1.1875rem; line-height: 1.6; color: var(--text-2); margin: 0 0 32px; max-width: 36rem; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .cta a.btn { padding: 10px 22px; font-size: .9375rem; }
+  .cta a.btn.outlined { padding: 9px 21px; }
+  .note-sm { margin-top: 16px; font-size: .875rem; color: var(--text-2); }
+
+  .code-card { background: #0f1720; color: #dbe4ee; border-radius: 16px; box-shadow: var(--shadow-8); overflow: hidden; font: .8125rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .code-card .bar { display: flex; gap: 6px; padding: 12px 16px; background: #16202b; }
+  .code-card .bar i { width: 11px; height: 11px; border-radius: 50%; background: #3a4757; }
+  .code-card pre { margin: 0; padding: 18px 20px; overflow-x: auto; white-space: pre; }
+  .code-card .c { color: #7f8ea3; } .code-card .k { color: #8cc8ff; } .code-card .s { color: #a5e3a1; } .code-card .p { color: #f6c177; }
+
+  section.band { padding: 72px 0; }
+  section.band.alt { background: var(--bg); }
+  .band h2 { font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 500; letter-spacing: -.01em; margin: 0 0 12px; line-height: 1.2; }
+  .band .sub { color: var(--text-2); font-size: 1.0625rem; max-width: 40rem; margin: 0 0 40px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .feature { background: var(--paper); border: 1px solid var(--divider); border-radius: 16px; padding: 24px; transition: box-shadow .2s, transform .2s; }
+  .band.alt .feature { background: var(--paper); }
+  .feature:hover { box-shadow: var(--shadow-4); transform: translateY(-2px); }
+  .feature .ic { display: inline-flex; width: 44px; height: 44px; border-radius: 12px; align-items: center; justify-content: center; background: var(--primary-selected); margin-bottom: 16px; }
+  .feature .ic .i { width: 24px; height: 24px; fill: var(--primary); }
+  .feature h3 { margin: 0 0 8px; font-size: 1.125rem; font-weight: 500; }
+  .feature p { margin: 0 0 12px; color: var(--text-2); font-size: .9375rem; line-height: 1.6; }
+  .feature a { font-size: .875rem; font-weight: 500; }
+  .steps { counter-reset: step; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+  .step::before { counter-increment: step; content: counter(step); display: inline-flex; width: 36px; height: 36px; border-radius: 50%; align-items: center; justify-content: center;
+    background: var(--primary); color: var(--on-primary); font-weight: 500; margin-bottom: 14px; }
+  .step h3 { margin: 0 0 6px; font-size: 1.125rem; font-weight: 500; }
+  .step p { margin: 0; color: var(--text-2); font-size: .9375rem; line-height: 1.6; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+  .checks { list-style: none; padding: 0; margin: 0 0 28px; display: grid; gap: 10px; }
+  .checks li { display: flex; gap: 10px; color: var(--text-2); }
+  .checks .i { width: 20px; height: 20px; fill: var(--primary); flex: none; margin-top: 2px; }
+  .guides { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .guide { display: block; padding: 18px 20px; border: 1px solid var(--divider); border-radius: 12px; background: var(--paper); color: var(--text); }
+  .guide:hover { border-color: var(--primary-border); text-decoration: none; background: var(--primary-hover); }
+  .guide strong { display: block; font-weight: 500; margin-bottom: 4px; }
+  .guide span { color: var(--text-2); font-size: .875rem; line-height: 1.5; }
+  .final { text-align: center; padding: 80px 0; background: linear-gradient(180deg, var(--paper), var(--primary-selected)); }
+  .final h2 { margin: 0 0 12px; font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 500; letter-spacing: -.01em; }
+  .final .sub { color: var(--text-2); font-size: 1.0625rem; }
+  .final .sub { margin: 0 auto 32px; }
+  .final .cta { justify-content: center; }
+
+  /* Guides and legal pages */
+  .docs { display: grid; grid-template-columns: 15rem minmax(0, 1fr) 13rem; gap: 48px; padding-top: 40px; padding-bottom: 80px; align-items: start; }
+  .docs.legal { grid-template-columns: minmax(0, 46rem); justify-content: center; }
+  .docs-nav, .toc { position: sticky; top: 88px; font-size: .875rem; }
+  .docs-nav h3, .toc h3 { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); margin: 0 0 10px; font-weight: 500; }
+  .docs-nav a { display: block; padding: 6px 12px; border-radius: 8px; color: var(--text-2); }
+  .docs-nav a:hover { background: var(--hover-strong); text-decoration: none; color: var(--text); }
+  .docs-nav a[aria-current="page"] { background: var(--primary-selected); color: var(--primary); font-weight: 500; }
+  .toc a { display: block; padding: 4px 0 4px 12px; border-left: 2px solid var(--divider); color: var(--text-2); }
+  .toc a:hover { color: var(--primary); border-color: var(--primary); text-decoration: none; }
+  .toc .md { margin-top: 16px; display: inline-flex; gap: 6px; align-items: center; color: var(--text-2); border: 0; padding: 0; }
+  .prose { font-size: 1rem; line-height: 1.7; min-width: 0; }
+  .prose h1 { font-size: 2.25rem; font-weight: 500; letter-spacing: -.01em; margin: 0 0 8px; }
+  .prose .lede { font-size: 1.125rem; color: var(--text-2); margin: 0 0 32px; }
+  .prose h2 { font-size: 1.5rem; margin: 40px 0 12px; padding-top: 8px; scroll-margin-top: 80px; }
+  .prose h3 { font-size: 1.125rem; font-weight: 500; margin: 28px 0 8px; scroll-margin-top: 80px; }
+  .prose p, .prose li { color: var(--text); }
+  .prose ul, .prose ol { padding-left: 1.4em; margin: 8px 0 16px; }
+  .prose li { margin: 4px 0; }
+  .prose pre { background: #0f1720; color: #dbe4ee; padding: 16px 18px; border-radius: 12px; overflow-x: auto; margin: 16px 0 20px; font-size: .8125rem; line-height: 1.6; }
+  .prose pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  .prose table { font-size: .875rem; margin: 16px 0 24px; }
+  .prose td code { white-space: normal; }
+  .prose .table-wrap table { min-width: 0; }
+  .prose blockquote.note { margin: 20px 0; padding: 12px 16px; border-radius: 8px; background: var(--alert-info-bg); color: var(--alert-info-text); border: 0; }
+  .prose blockquote.note p { margin: 0; color: inherit; }
+  .prose hr { border: 0; border-top: 1px solid var(--divider); margin: 32px 0; }
+  .pager { display: flex; justify-content: space-between; gap: 16px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--divider); }
+  .pager a { display: block; padding: 14px 18px; border: 1px solid var(--divider); border-radius: 12px; max-width: 48%; }
+  .pager a:hover { border-color: var(--primary-border); text-decoration: none; }
+  .pager small { display: block; color: var(--text-2); font-size: .75rem; }
+  .pager .next { margin-left: auto; text-align: right; }
+  .docs-index { padding-top: 56px; padding-bottom: 80px; }
+  .docs-index h1 { font-size: 2.5rem; font-weight: 500; margin: 0 0 8px; }
+  .docs-index .lede { font-size: 1.125rem; color: var(--text-2); margin: 0 0 40px; max-width: 40rem; }
+  .docs-index .guides { grid-template-columns: repeat(3, 1fr); }
+  .docs-index .guide .n { color: var(--primary); font-size: .75rem; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; display: block; }
+
+  /* Footer */
+  .sitefooter { border-top: 1px solid var(--divider); background: var(--bg); padding: 48px 0 24px; font-size: .875rem; }
+  .sitefooter .wrap:first-child { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; }
+  .sitefooter h3 { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); margin: 4px 0 12px; font-weight: 500; }
+  .sitefooter nav a { display: block; color: var(--text-2); padding: 3px 0; }
+  .sitefooter nav a:hover { color: var(--primary); }
+  .foot-bottom { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--divider); }
+
+  @media (max-width: 1000px) {
+    .docs { grid-template-columns: 13rem minmax(0, 1fr); }
+    .toc { display: none; }
+    .docs-index .guides { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 860px) {
+    .hero .wrap, .split { grid-template-columns: 1fr; }
+    .grid3, .steps { grid-template-columns: 1fr 1fr; }
+    .sitenav { display: none; }
+  }
+  @media (max-width: 720px) {
+    .docs { grid-template-columns: 1fr; gap: 24px; padding-top: 24px; }
+    .docs-nav { position: static; }
+    .grid3, .steps, .guides, .docs-index .guides { grid-template-columns: 1fr; }
+    .sitefooter .wrap:first-child { grid-template-columns: 1fr 1fr; }
+    .foot-brand { grid-column: 1 / -1; }
+    .hide-sm { display: none; }
+    .hero { padding: 40px 0; }
+    .wrap { padding: 0 16px; }
+  }
+</style>{{end}}

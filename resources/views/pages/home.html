@@ -1,9 +1,0 @@
-{{define "content"}}
-<h1>{{.L.T "Welcome to %s" .App}}</h1>
-<p>{{.L.T "Luna's dashboard: your applications, their API keys, their users and their sites."}}</p>
-{{if .Me}}
-  <p>{{.L.T "You are logged in as %s." .Me.Name}} <a href="/apps">{{.L.T "Go to your applications"}}</a>.</p>
-{{else}}
-  <p><a href="/register">{{.L.T "Create an account"}}</a> {{.L.T "or"}} <a href="/login">{{.L.T "log in"}}</a>.</p>
-{{end}}
-{{end}}

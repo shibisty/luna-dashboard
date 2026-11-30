@@ -64,6 +64,26 @@ errors are translated by pattern (`The {field} field is required.`), field names
 `field:` keys. The editor gets GrapesJS' Russian locale, Russian block labels and button
 tooltips; plugins without a Russian locale stay English.
 
+## The public site
+
+`/` is the landing page (a signed-in developer gets *Open the dashboard* instead of the sign-up),
+with its own frame (`partials/site.html`): a header, a footer, the cookie banner.
+
+- **Guides** (`/docs`, `/docs/{slug}`, and `/docs/{slug}.md` as Markdown) are Markdown files in
+  `resources/content/<lang>/docs/NN-slug.md` with a `title:` / `description:` header; a guide
+  without a Russian copy shows the English one. `app/site` renders the Markdown subset they use
+  (headings with ids, lists, tables, fenced code, notes, links) and fills `{{dashboard}}`,
+  `{{auth}}`, `{{pages}}`, `{{files}}`, `{{forms}}`, `{{operator}}`, `{{email}}`, `{{updated}}`.
+- **Terms** (`/terms`) and **privacy policy** (`/privacy`, `/policy` redirects) are
+  `resources/content/<lang>/legal/*.md`; `LEGAL_OPERATOR`, `LEGAL_EMAIL` and `LEGAL_UPDATED`
+  fill them in.
+- **For crawlers and models**: `/robots.txt` (the site allowed, the dashboard's own pages not),
+  `/sitemap.xml`, `/llms.txt` (llmstxt.org: what Luna is, the guides as Markdown links) and
+  `/llms-full.txt` (every guide in one file); `/llm.txt` and `/llm-full.txt` redirect.
+- **Google Analytics**: with `GOOGLE_ANALYTICS_ID` (`G-…`) every page shows a cookie banner; the
+  GA4 tag loads only after *Accept* (`luna_consent=granted`, a year). *Decline* keeps it off and
+  removes `_ga` cookies; *Cookie settings* in the footer asks again.
+
 ## The sidebar
 
 - **Pages** (`/pages`): the data of the pages, the entries of every template, edited in forms

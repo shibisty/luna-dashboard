@@ -1,0 +1,131 @@
+{{define "title"}}{{.L.T "Luna: a backend for websites and apps"}}{{end}}
+{{define "content"}}
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">{{icon "moon"}}{{.L.T "Backend for websites and apps"}}</span>
+      <h1>{{.L.H "Your site, your users and your data in <em>one dashboard</em>"}}</h1>
+      <p class="lead">{{.L.T "Design pages visually, keep structured content, sign in your users, store files and collect forms. Everything is served over a simple HTTP API with keys you control."}}</p>
+      <div class="cta">
+        {{if .Me}}<a class="btn" href="/pages">{{.L.T "Open the dashboard"}}</a>{{else}}<a class="btn" href="/register">{{.L.T "Create a free account"}}</a>{{end}}
+        <a class="btn outlined" href="/docs/getting-started">{{.L.T "Read the guide"}}</a>
+      </div>
+      <p class="note-sm">{{.L.T "No servers to set up: a project is ready the moment you create it."}}</p>
+    </div>
+    <div class="code-card" aria-label="{{.L.T "An example request"}}">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<pre><span class="c"># {{.L.T "A published page, ready for your site"}}</span>
+<span class="k">curl</span> -H <span class="s">"X-API-Key: pk_live_…"</span> \
+  <span class="s">"{{.PagesURL}}/v1/render?slug=/grinder"</span>
+
+{
+  <span class="p">"title"</span>: <span class="s">"Coffee grinder"</span>,
+  <span class="p">"html"</span>:  <span class="s">"&lt;main&gt;&lt;h1&gt;Coffee grinder&lt;/h1&gt;…"</span>,
+  <span class="p">"css"</span>:   <span class="s">"h1{font:600 2rem Inter}…"</span>,
+  <span class="p">"seo"</span>:   { <span class="p">"description"</span>: <span class="s">"Steel burrs…"</span> }
+}</pre>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="features">
+  <div class="wrap">
+    <h2>{{.L.T "Everything a site needs behind it"}}</h2>
+    <p class="sub">{{.L.T "Each project gets its own users, pages, files and forms. Use one part or all of them."}}</p>
+    <div class="grid3">
+      <article class="feature">
+        <span class="ic">{{icon "web"}}</span>
+        <h3>{{.L.T "Visual site editor"}}</h3>
+        <p>{{.L.T "Drag blocks, edit styles, reuse components and layouts, then publish. Revisions keep every version."}}</p>
+        <a href="/docs/site-editor">{{.L.T "The site editor"}} →</a>
+      </article>
+      <article class="feature">
+        <span class="ic">{{icon "description"}}</span>
+        <h3>{{.L.T "Structured page data"}}</h3>
+        <p>{{.L.T "Turn a design into a template with fields, then add products or articles through simple forms."}}</p>
+        <a href="/docs/page-data">{{.L.T "Page data"}} →</a>
+      </article>
+      <article class="feature">
+        <span class="ic">{{icon "people"}}</span>
+        <h3>{{.L.T "Users and sign-in"}}</h3>
+        <p>{{.L.T "Registration, login by email or username, refreshing tokens, password resets and your own data per user."}}</p>
+        <a href="/docs/users">{{.L.T "End users"}} →</a>
+      </article>
+      <article class="feature">
+        <span class="ic">{{icon "folder"}}</span>
+        <h3>{{.L.T "Files"}}</h3>
+        <p>{{.L.T "Public files on a CDN, private ones behind signed links, uploads up to 5 GiB and versions of every file."}}</p>
+        <a href="/docs/files">{{.L.T "Files"}} →</a>
+      </article>
+      <article class="feature">
+        <span class="ic">{{icon "inbox"}}</span>
+        <h3>{{.L.T "Forms"}}</h3>
+        <p>{{.L.T "Build a form in the editor; submissions, attachments and spam protection are handled for you. Export to CSV."}}</p>
+        <a href="/docs/forms">{{.L.T "Forms"}} →</a>
+      </article>
+      <article class="feature">
+        <span class="ic">{{icon "key"}}</span>
+        <h3>{{.L.T "API keys with scopes"}}</h3>
+        <p>{{.L.T "Server keys for your backend, browser keys locked to your origins, each with only the rights it needs."}}</p>
+        <a href="/docs/projects-and-keys">{{.L.T "Projects and API keys"}} →</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>{{.L.T "From an idea to a live site in three steps"}}</h2>
+    <p class="sub">{{.L.T "Luna takes care of storage, publishing and access; your site or app just asks for what it needs."}}</p>
+    <div class="steps">
+      <div class="step"><h3>{{.L.T "Create a project"}}</h3><p>{{.L.T "Sign up and add a project. It comes with its own users, site, files and forms."}}</p></div>
+      <div class="step"><h3>{{.L.T "Design and fill in"}}</h3><p>{{.L.T "Lay out pages in the editor and fill in their data, or let your users and forms do it."}}</p></div>
+      <div class="step"><h3>{{.L.T "Connect your code"}}</h3><p>{{.L.T "Make a key and call the API from your site, app or backend. Published changes show up within a minute."}}</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap split">
+    <div>
+      <h2>{{.L.T "Luna Studio: the editor on your computer"}}</h2>
+      <p class="sub">{{.L.T "Keep a site as a folder of files, commit it to git and upload it to a project when it is ready. Claude can work in the open editor with you."}}</p>
+      <ul class="checks">
+        <li>{{icon "check"}}<span>{{.L.T "The same editor and plugins as in the dashboard"}}</span></li>
+        <li>{{icon "check"}}<span>{{.L.T "Sign in once, then upload or save a project's site"}}</span></li>
+        <li>{{icon "check"}}<span>{{.L.T "An MCP server so Claude Code can build pages with you"}}</span></li>
+      </ul>
+      <a class="btn outlined" href="/docs/luna-studio">{{.L.T "About Luna Studio"}}</a>
+    </div>
+    <div class="code-card">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<pre><span class="k">npx</span> luna-studio new my-site
+<span class="k">cd</span> my-site
+<span class="k">npm</span> start
+<span class="c"># → http://localhost:5174</span></pre>
+    </div>
+  </div>
+</section>
+
+{{if .Docs}}
+<section class="band alt">
+  <div class="wrap">
+    <h2>{{.L.T "Start with the guides"}}</h2>
+    <p class="sub">{{.L.T "Short, practical walkthroughs with requests you can copy."}}</p>
+    <div class="guides">
+      {{range .Docs}}<a class="guide" href="/docs/{{.Slug}}"><strong>{{.Title}}</strong><span>{{.Description}}</span></a>{{end}}
+    </div>
+  </div>
+</section>
+{{end}}
+
+<section class="final">
+  <div class="wrap">
+    <h2>{{.L.T "Build your next site on Luna"}}</h2>
+    <p class="sub">{{.L.T "Create an account, add a project and publish your first page in minutes."}}</p>
+    <div class="cta">
+      {{if .Me}}<a class="btn" href="/pages">{{.L.T "Open the dashboard"}}</a>{{else}}<a class="btn" href="/register">{{.L.T "Get started"}}</a><a class="btn outlined" href="/login">{{.L.T "Log in"}}</a>{{end}}
+    </div>
+  </div>
+</section>
+{{end}}

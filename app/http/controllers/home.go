@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"fullstack"
 	auth "fullstack-passport"
@@ -14,6 +15,7 @@ import (
 
 	"luna-dashboard/app/apps"
 	"luna-dashboard/app/locale"
+	"luna-dashboard/app/site"
 )
 
 // page is the data every page gets: the app name, the developer (User, and
@@ -26,6 +28,16 @@ func page(app *fullstack.App, c *web.Ctx, extra map[string]any) map[string]any {
 		"App": app.Config.Name, "CSRFField": auth.CSRFField(c),
 		"L": l, "Lang": l, "Langs": locale.All, "Theme": locale.Theme(c.R),
 		"Back": backURL(c.R), "InApps": strings.HasPrefix(c.R.URL.Path, "/apps"),
+		"Year": time.Now().Year(),
+	}
+	// Google Analytics (GOOGLE_ANALYTICS_ID), loaded only once the visitor
+	// accepted the cookie banner (luna_consent).
+	if id := site.FromEnv(app.Config.URL).AnalyticsID; id != "" {
+		data["Analytics"] = id
+		data["Consent"] = ""
+		if ck, err := c.R.Cookie(ConsentCookie); err == nil && (ck.Value == "granted" || ck.Value == "denied") {
+			data["Consent"] = ck.Value
+		}
 	}
 	if u, ok := auth.User(c); ok {
 		data["User"] = u
@@ -141,8 +153,8 @@ func Prefs(c *web.Ctx) error {
 // Home serves the public pages.
 type Home struct{ App *fullstack.App }
 
-// Index is the home page.
-func (h Home) Index(c *web.Ctx) error { return c.HTML(200, "pages/home", page(h.App, c, nil)) }
+// Index is the home page: the public site's landing page.
+func (h Home) Index(c *web.Ctx) error { return Site{h.App}.Landing(c) }
 
 // Dashboard is where logged-in developers land: the pages of their sites.
 func (h Home) Dashboard(c *web.Ctx) error { return c.Redirect(0, "/pages") }

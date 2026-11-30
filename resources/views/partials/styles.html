@@ -305,4 +305,11 @@
       .pill span, .topsearch kbd { display: none; }
     }
     @media (max-width: 600px) { .toggle { display: none; } }
+
+    /* The cookie banner (Google Analytics only after "Accept"). */
+    .consent { position: fixed; z-index: 60; left: 16px; right: 16px; bottom: 16px; max-width: 34rem; margin-left: auto; display: grid; gap: 12px;
+      padding: 16px 20px; border-radius: 12px; background: var(--paper-raised); color: var(--text); box-shadow: var(--shadow-24); border: 1px solid var(--divider); font-size: .875rem; }
+    .consent[hidden] { display: none; }
+    .consent p { margin: 0; color: var(--text-2); line-height: 1.5; }
+    .consent-actions { display: flex; justify-content: flex-end; gap: 8px; }
 </style>{{end}}

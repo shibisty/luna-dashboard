@@ -26,6 +26,14 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 	fm := controllers.Forms{App: app}
 	st := controllers.Studio{App: app}
 	ls := controllers.Lists{App: app, Keeper: keeper}
+	site := controllers.Site{App: app}
+	// For crawlers and language models: public, no session.
+	app.Router.Get("/robots.txt", site.Robots).Name("robots")
+	app.Router.Get("/sitemap.xml", site.Sitemap).Name("sitemap")
+	app.Router.Get("/llms.txt", site.LLMs).Name("llms")
+	app.Router.Get("/llms-full.txt", site.LLMsFull).Name("llms.full")
+	app.Router.Get("/llm.txt", controllers.Redirect("/llms.txt"))
+	app.Router.Get("/llm-full.txt", controllers.Redirect("/llms-full.txt"))
 	// The page editor's bundle: public, cached by hash.
 	app.Router.Get("/assets/editor/{file}", controllers.EditorAsset).Name("assets.editor")
 	// The font catalogues for the editor's grapesjs-fonts (their APIs send
@@ -49,6 +57,12 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 	app.Router.Group("/", func(r *web.Router) {
 		r.Use(keeper.Renew(), au.Web(), au.CSRF())
 		r.Get("/", home.Index).Name("home")
+		// The public site: the guides, the terms, the privacy policy.
+		r.Get("/docs", site.Docs).Name("docs")
+		r.Get("/docs/{slug}", site.Doc).Name("docs.show")
+		r.Get("/terms", site.Legal("terms")).Name("terms")
+		r.Get("/privacy", site.Legal("privacy")).Name("privacy")
+		r.Get("/policy", controllers.Redirect("/privacy"))
 		r.Get("/dashboard", home.Dashboard, au.Require()).Name("dashboard")
 		r.Get("/prefs", controllers.Prefs).Name("prefs")
 		// The sidebar's project (a cookie; "" = all projects).

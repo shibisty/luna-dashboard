@@ -1,0 +1,9 @@
+{{define "title"}}{{.Doc.Title}} · Luna{{end}}
+{{define "content"}}
+<div class="wrap docs legal">
+  <article class="prose"{{if ne .Doc.Lang .Lang.Code}} lang="{{.Doc.Lang}}"{{end}}>
+    <h1>{{.Doc.Title}}</h1>
+    {{.Body}}
+  </article>
+</div>
+{{end}}

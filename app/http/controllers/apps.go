@@ -165,6 +165,7 @@ func (h Apps) Delete(c *web.Ctx) error {
 	if err := svc.DeleteApp(c.Context(), a); err != nil {
 		return err
 	}
+	DeleteAppVaults(h.App, c, a.PublicID)
 	return c.Redirect(http.StatusSeeOther, "/apps")
 }
 

@@ -29,6 +29,7 @@ var sections = []struct{ Key, Path, Title, Icon string }{
 	{"forms", "/forms", "Forms", "inbox"},
 	{"files", "/files", "Files", "folder"},
 	{"users", "/users", "Users", "people"},
+	{"vault", "/vault", "Vault", "lock"},
 	{"settings", "/settings", "Settings", "settings"},
 }
 
@@ -51,6 +52,8 @@ func sectionOf(p string) string {
 		return "files"
 	case p == "/users" || strings.HasPrefix(p, "/users/"):
 		return "users"
+	case p == "/vault" || strings.HasPrefix(p, "/vault/"):
+		return "vault"
 	case p == "/settings" || strings.HasPrefix(p, "/settings/") || strings.HasPrefix(p, "/studio/") || p == "/apps":
 		return "settings"
 	}
@@ -67,6 +70,8 @@ func sectionOf(p string) string {
 			return "files"
 		case len(parts) >= 2 && parts[1] == "users":
 			return "users"
+		case len(parts) >= 2 && parts[1] == "vault":
+			return "vault"
 		}
 		return "settings" // an application's settings and keys
 	}
@@ -162,6 +167,7 @@ var searchOf = map[string]Search{
 	"forms":     {Action: "/forms", Placeholder: "Search forms"},
 	"files":     {Action: "/files", Placeholder: "Search files"},
 	"users":     {Action: "/users", Placeholder: "Search users"},
+	"vault":     {Action: "/vault", Placeholder: "Search vaults"},
 	"settings":  {Action: "/settings", Placeholder: "Search keys and projects"},
 }
 
@@ -189,6 +195,10 @@ func initials(name, email string) string {
 
 // Icons are Material Icons (Apache License 2.0), filled, 24×24.
 var icons = map[string]string{
+	"lock":          "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z",
+	"lock_open":     "M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z",
+	"history":       "M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z",
+	"content_copy":  "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z",
 	"menu_open":     "M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z",
 	"chevron_right": "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
 	"search":        "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",

@@ -1,0 +1,19 @@
+{{define "title"}}{{.L.T "Set a vault passphrase"}} · {{.App}}{{end}}
+{{define "content"}}
+<p><a href="/vault">← {{.L.T "Vault"}}</a></p>
+<h1>{{.L.T "Set a vault passphrase"}}</h1>
+<p class="muted">{{.L.T "Your secrets are encrypted with a key that this passphrase protects. Luna does not keep the passphrase: if you forget it, only the recovery code you get next brings your sealed vaults back."}}</p>
+<form class="card" method="post" action="/vault/setup" autocomplete="off">
+  {{.CSRFField}}
+  <label><span>{{.L.T "Passphrase"}} <span class="muted">{{.L.T "at least 12 characters; a few unrelated words are easy to remember and hard to guess"}}</span></span>
+    <input name="passphrase" type="password" minlength="12" maxlength="1024" required autocomplete="new-password" autofocus>
+    {{with .Errors}}{{template "error" index . "passphrase"}}{{end}}
+  </label>
+  <label>{{.L.T "Repeat it"}}
+    <input name="passphrase_confirmation" type="password" minlength="12" maxlength="1024" required autocomplete="new-password">
+    {{with .Errors}}{{template "error" index . "passphrase_confirmation"}}{{end}}
+  </label>
+  <p class="muted">{{.L.T "Use a passphrase other than your login password: a stolen session or password must not open the vault."}}</p>
+  <button>{{.L.T "Set the passphrase"}}</button>
+</form>
+{{end}}

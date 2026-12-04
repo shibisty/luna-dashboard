@@ -1,0 +1,7 @@
+{{define "title"}}{{.L.T "Vault activity"}} · {{.App}}{{end}}
+{{define "content"}}
+<p><a href="/vault">← {{.L.T "Vault"}}</a></p>
+<h1>{{.L.T "Vault activity"}}</h1>
+<p class="muted">{{.L.T "What was done with your passphrase and in your vaults, newest first. Failed unlocks you do not recognize mean someone tries your passphrase: change it."}}</p>
+{{template "vault-audit" .}}
+{{end}}

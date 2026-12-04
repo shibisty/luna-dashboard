@@ -1,0 +1,21 @@
+{{define "title"}}{{.L.T "Change the passphrase"}} · {{.App}}{{end}}
+{{define "content"}}
+<p><a href="/vault">← {{.L.T "Vault"}}</a></p>
+<h1>{{.L.T "Change the passphrase"}}</h1>
+<form class="card" method="post" action="/vault/passphrase" autocomplete="off">
+  {{.CSRFField}}
+  <label>{{.L.T "Current passphrase"}}
+    <input name="passphrase" type="password" maxlength="1024" required autocomplete="current-password" autofocus>
+    {{with .Errors}}{{template "error" index . "passphrase"}}{{end}}
+  </label>
+  <label><span>{{.L.T "New passphrase"}} <span class="muted">{{.L.T "at least 12 characters"}}</span></span>
+    <input name="new_passphrase" type="password" minlength="12" maxlength="1024" required autocomplete="new-password">
+    {{with .Errors}}{{template "error" index . "new_passphrase"}}{{end}}
+  </label>
+  <label>{{.L.T "Repeat it"}}
+    <input name="new_passphrase_confirmation" type="password" minlength="12" maxlength="1024" required autocomplete="new-password">
+    {{with .Errors}}{{template "error" index . "new_passphrase_confirmation"}}{{end}}
+  </label>
+  <button>{{.L.T "Change"}}</button>
+</form>
+{{end}}

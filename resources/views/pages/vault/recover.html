@@ -1,0 +1,22 @@
+{{define "title"}}{{.L.T "Recover the vault"}} · {{.App}}{{end}}
+{{define "content"}}
+<p><a href="/vault">← {{.L.T "Vault"}}</a></p>
+<h1>{{.L.T "Recover the vault"}}</h1>
+<p class="muted">{{.L.T "The recovery code you saved when you set the passphrase sets a new one. You then get a new code; the old one stops working."}}</p>
+<form class="card" method="post" action="/vault/recover" autocomplete="off">
+  {{.CSRFField}}
+  <label><span>{{.L.T "Recovery code"}} <span class="muted">ABCDE-FGHIJ-KLMNO-PQRST-UVWXY</span></span>
+    <input name="recovery_code" maxlength="64" required autocomplete="off" spellcheck="false" autofocus>
+    {{with .Errors}}{{template "error" index . "recovery_code"}}{{end}}
+  </label>
+  <label><span>{{.L.T "New passphrase"}} <span class="muted">{{.L.T "at least 12 characters"}}</span></span>
+    <input name="new_passphrase" type="password" minlength="12" maxlength="1024" required autocomplete="new-password">
+    {{with .Errors}}{{template "error" index . "new_passphrase"}}{{end}}
+  </label>
+  <label>{{.L.T "Repeat it"}}
+    <input name="new_passphrase_confirmation" type="password" minlength="12" maxlength="1024" required autocomplete="new-password">
+    {{with .Errors}}{{template "error" index . "new_passphrase_confirmation"}}{{end}}
+  </label>
+  <button>{{.L.T "Set the new passphrase"}}</button>
+</form>
+{{end}}

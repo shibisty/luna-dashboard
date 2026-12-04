@@ -1,0 +1,17 @@
+{{define "title"}}{{.L.T "Unlock the vault"}} · {{.App}}{{end}}
+{{define "content"}}
+<p><a href="/vault">← {{.L.T "Vault"}}</a></p>
+<h1>{{icon "lock"}}{{.L.T "Unlock the vault"}}</h1>
+{{if .Relock}}<p class="alert info">{{.L.T "Your unlock had ended, so nothing was saved. Unlock, then repeat the change."}}</p>{{end}}
+<p class="muted">{{.L.T "Your vault passphrase opens your secrets for 15 minutes on this browser. Logging out locks them at once."}}</p>
+<form class="card" method="post" action="/vault/unlock" autocomplete="off">
+  {{.CSRFField}}
+  <input type="hidden" name="back" value="{{.BackTo}}">
+  <label>{{.L.T "Vault passphrase"}}
+    <input name="passphrase" type="password" maxlength="1024" required autocomplete="current-password" autofocus>
+    {{with .Errors}}{{template "error" index . "passphrase"}}{{end}}
+  </label>
+  <button>{{icon "lock_open"}}{{.L.T "Unlock"}}</button>
+</form>
+<p><a href="/vault/recover">{{.L.T "Forgot it? Use the recovery code"}}</a></p>
+{{end}}

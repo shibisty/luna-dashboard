@@ -1,0 +1,58 @@
+{{define "title"}}{{.Vault.Name}} · {{.L.T "Vault"}} · {{.Application.Name}} · {{.App}}{{end}}
+{{define "content"}}
+<div class="page-head">
+  <div><p><a href="/vault?project={{.Application.PublicID}}">← {{.L.T "Vault"}}</a></p>
+    <h1>{{.Vault.Name}} {{template "vault-kind" (dict "Kind" .Vault.Kind "L" .L)}}</h1>
+    <div class="sub">{{.Application.Name}} · {{if eq .Vault.Kind "sealed"}}{{.L.T "Sealed: only your passphrase opens these secrets."}}{{else}}{{.L.T "Server: encrypted with Luna's master key; people still need their passphrase."}}{{end}}</div></div>
+  <div class="tools">
+    <a class="btn outlined" href="{{.Self}}/audit">{{icon "history"}}{{.L.T "Log"}}</a>
+    <div class="menu-wrap"><button type="button" data-menu aria-haspopup="menu" aria-expanded="false">{{icon "add"}}{{.L.T "New secret"}}</button>
+      <div class="menu right" role="menu" hidden>{{range .Kinds}}<a role="menuitem" href="{{$.Self}}/new?kind={{.Key}}">{{$.L.T .Title}}</a>{{end}}</div></div>
+  </div>
+</div>
+{{with .Done}}<p class="alert info">{{$.L.T .}}</p>{{end}}
+{{template "vault-status" .}}
+
+<form class="search" method="get" action="{{.Self}}">
+  <input name="q" value="{{.Query}}" placeholder="{{.L.T "Search by name, address or tag"}}" aria-label="{{.L.T "Search"}}">
+  <button>{{.L.T "Search"}}</button>
+  {{if .Query}}<a href="{{.Self}}">{{.L.T "Clear"}}</a>{{end}}
+</form>
+
+<div class="data">
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{.L.T "Name"}}</th><th>{{.L.T "Kind"}}</th><th>{{.L.T "Address"}}</th><th>{{.L.T "Tags"}}</th><th>{{.L.T "Changed"}}</th></tr></thead>
+    <tbody>
+    {{range .Secrets}}
+    <tr>
+      <td class="name"><a href="{{$.Self}}/secrets/{{.ID}}">{{.Name}}</a>{{if .Due}} <span class="chip warn" title="{{$.L.T "Past its change-by date"}}">{{$.L.T "Change it"}}</span>{{end}}</td>
+      <td class="muted">{{$.L.T (kindTitle .Kind)}}</td>
+      <td class="muted">{{.URL}}</td>
+      <td>{{range .Tags}}<span class="chip">{{.}}</span> {{end}}</td>
+      <td class="muted">{{.UpdatedAt.Local.Format "2006-01-02 15:04"}}</td>
+    </tr>
+    {{end}}
+    <tr class="none" {{if .Secrets}}hidden{{end}}><td colspan="5">{{if .Query}}{{.L.T "Nothing matches."}}{{else}}{{.L.T "No secrets yet."}}{{end}}</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+{{if eq .Vault.Role "owner"}}
+<h2>{{.L.T "Rename"}}</h2>
+<form class="card" method="post" action="{{.Self}}/rename">
+  {{.CSRFField}}
+  <label>{{.L.T "Name"}}<input name="name" value="{{.Name}}" maxlength="100" required>
+    {{with .Errors}}{{template "error" index . "name"}}{{end}}</label>
+  <button>{{.L.T "Save"}}</button>
+</form>
+
+<h2 class="danger">{{.L.T "Delete"}}</h2>
+<form class="card" method="post" action="{{.Self}}/delete">
+  {{.CSRFField}}
+  <p class="muted">{{.L.T "Deletes the vault, its key and every secret in it, with their history, for good. The log keeps that it happened."}}</p>
+  <label>{{.L.T "Type the vault's name to confirm"}}<input name="confirm" autocomplete="off" required>
+    {{with .Errors}}{{template "error" index . "confirm"}}{{end}}</label>
+  <button class="danger">{{.L.T "Delete %s" .Vault.Name}}</button>
+</form>
+{{end}}
+{{end}}

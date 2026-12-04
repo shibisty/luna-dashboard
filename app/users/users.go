@@ -156,3 +156,23 @@ func Verify(app *fullstack.App) local.VerifyFunc {
 }
 
 var dummyHash, _ = passwordhash.Hash("not a real password")
+
+// SameAsPassword reports whether pass is the developer's login password
+// (the vault refuses a passphrase equal to it). providerUserID is the
+// passport identity's id.
+func SameAsPassword(ctx context.Context, app *fullstack.App, providerUserID, pass string) (bool, error) {
+	id, err := strconv.ParseInt(providerUserID, 10, 64)
+	if err != nil {
+		return false, err
+	}
+	repo, err := database.Repo[models.User](app)
+	if err != nil {
+		return false, err
+	}
+	u, err := repo.Find(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	ok, err := passwordhash.Verify(pass, u.Password)
+	return ok && err == nil, nil
+}

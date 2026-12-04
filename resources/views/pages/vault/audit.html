@@ -1,0 +1,7 @@
+{{define "title"}}{{.L.T "Log"}} · {{.Vault.Name}} · {{.App}}{{end}}
+{{define "content"}}
+<p><a href="{{.Self}}">← {{.Vault.Name}}</a></p>
+<h1>{{.L.T "Log of %s" .Vault.Name}}</h1>
+<p class="muted">{{.L.T "Every reveal and change in this vault, newest first. Field names are logged, never values."}}</p>
+{{template "vault-audit" .}}
+{{end}}

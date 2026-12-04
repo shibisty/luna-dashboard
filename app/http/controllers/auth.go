@@ -98,6 +98,7 @@ func (h Auth) Register(c *web.Ctx) error {
 
 // Logout ends the session.
 func (h Auth) Logout(c *web.Ctx) error {
+	LockVault(h.App, c)
 	if err := h.Keeper.Logout(c); err != nil {
 		return err
 	}

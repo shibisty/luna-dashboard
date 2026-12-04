@@ -27,6 +27,7 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 	st := controllers.Studio{App: app}
 	ls := controllers.Lists{App: app, Keeper: keeper}
 	site := controllers.Site{App: app}
+	vt := controllers.Vault{App: app}
 	// For crawlers and language models: public, no session.
 	app.Router.Get("/robots.txt", site.Robots).Name("robots")
 	app.Router.Get("/sitemap.xml", site.Sitemap).Name("sitemap")
@@ -79,6 +80,22 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 		r.Get("/files", ls.Files, au.Require()).Name("files")
 		r.Get("/users", ls.Users, au.Require()).Name("users")
 		r.Get("/settings", ls.Settings, au.Require()).Name("settings")
+
+		// The vault (luna-vault): the developer's passphrase and the vaults
+		// of their projects. A project's vaults and secrets are under /apps.
+		r.Get("/vault", vt.Index, au.Require()).Name("vault")
+		r.Post("/vault", vt.CreateVault, au.Require())
+		r.Get("/vault/setup", vt.Setup, au.Require()).Name("vault.setup")
+		r.Post("/vault/setup", vt.DoSetup, au.Require())
+		r.Get("/vault/unlock", vt.ShowUnlock, au.Require()).Name("vault.unlock")
+		r.Post("/vault/unlock", vt.Unlock, au.Require(), au.Throttle(10, time.Minute))
+		r.Post("/vault/lock", vt.Lock, au.Require())
+		r.Get("/vault/passphrase", vt.ShowPassphrase, au.Require()).Name("vault.passphrase")
+		r.Post("/vault/passphrase", vt.ChangePassphrase, au.Require(), au.Throttle(10, time.Minute))
+		r.Get("/vault/recover", vt.ShowRecover, au.Require()).Name("vault.recover")
+		r.Post("/vault/recover", vt.Recover, au.Require(), au.Throttle(5, time.Minute))
+		r.Post("/vault/recovery-code", vt.NewRecoveryCode, au.Require())
+		r.Get("/vault/activity", vt.Activity, au.Require()).Name("vault.activity")
 		r.Post("/settings/profile", ls.UpdateProfile, au.Require())
 
 		r.Get("/login", login.ShowLogin, au.Guest()).Name("login")
@@ -152,6 +169,20 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 			r.Get("/{app}/submissions/{form}/export", fm.Export).Name("apps.forms.export")
 			r.Post("/{app}/submissions/{form}/{sub}/delete", fm.DeleteSubmission)
 			r.Any("/{app}/forms/api/{path...}", fm.API)
+
+			// The application's vaults (luna-vault): secrets without values,
+			// values one reveal at a time (the page's script, CSRF header).
+			r.Get("/{app}/vault/{vault}", vt.Show).Name("apps.vault")
+			r.Post("/{app}/vault/{vault}/rename", vt.Rename)
+			r.Post("/{app}/vault/{vault}/delete", vt.Delete)
+			r.Get("/{app}/vault/{vault}/audit", vt.Audit).Name("apps.vault.audit")
+			r.Get("/{app}/vault/{vault}/new", vt.NewSecret).Name("apps.vault.new")
+			r.Post("/{app}/vault/{vault}/secrets", vt.CreateSecret)
+			r.Get("/{app}/vault/{vault}/secrets/{secret}", vt.Secret).Name("apps.vault.secret")
+			r.Post("/{app}/vault/{vault}/secrets/{secret}", vt.UpdateSecret)
+			r.Post("/{app}/vault/{vault}/secrets/{secret}/delete", vt.DeleteSecret)
+			r.Post("/{app}/vault/{vault}/secrets/{secret}/versions/{n}/restore", vt.Restore)
+			r.Post("/{app}/vault/{vault}/secrets/{secret}/reveal", vt.Reveal)
 		}, au.Require())
 	})
 }

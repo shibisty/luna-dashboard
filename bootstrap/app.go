@@ -22,6 +22,7 @@ import (
 	"luna-dashboard/app/sessions"
 	"luna-dashboard/app/studio"
 	"luna-dashboard/app/users"
+	"luna-dashboard/app/vaultapi"
 	"luna-dashboard/database/migrations"
 	"luna-dashboard/database/seeders"
 )
@@ -48,6 +49,7 @@ func NewApp(opts ...fullstack.Options) (*fullstack.App, error) {
 		&pagesapi.Provider{},
 		&filesapi.Provider{},
 		&formsapi.Provider{},
+		&vaultapi.Provider{},
 		&studio.Provider{},
 		&auth.Provider{
 			// The local strategy checks emails and passwords against the users table.

@@ -228,6 +228,25 @@ The page editor's asset manager lists the application's public images and upload
 there (public), the same way. Both talk to `/apps/{app}/files/api/…`: the session cookie, the
 CSRF token in `X-CSRF-Token`; only listing, reading, uploading and completing pass.
 
+## Vault
+
+**Vault** in the sidebar is luna-vault's front (`app/vaultapi`, `LUNA_VAULT_URL` with
+`LUNA_VAULT_TOKEN`, luna-vault's `VAULT_DASHBOARD_TOKEN`). A developer first sets a vault
+passphrase (`/vault/setup`: at least 12 characters, not their login password) and gets a recovery
+code, shown once. Unlocking (`/vault/unlock`, 10 tries a minute) keeps luna-vault's unlock token in
+the `luna_vault_unlock` cookie (HttpOnly, Secure, SameSite=Strict, as long as the unlock: 15
+minutes); logging out or *Lock now* ends it. Pages that need it send to the unlock form and come
+back.
+
+Vaults belong to a project: `/apps/{app}/vault/{vault}` lists secrets (names, kinds, addresses,
+tags: never values), adds them from a kind's fields, renames and deletes (the name typed).
+A secret's page shows secret fields as dots: *Show* and *Copy* ask
+`POST …/secrets/{secret}/reveal` (JSON, `X-CSRF-Token`) for one field each time, which luna-vault
+logs; shown values hide after 30 seconds or when the tab is hidden. The edit form never holds
+stored secret values: an empty secret field keeps its value. Versions can be restored. `…/audit`
+and `/vault/activity` are the logs. Pages with secrets are `Cache-Control: no-store`. Deleting a
+project deletes its vaults.
+
 ## Forms and submissions
 
 The page editor's forms (grapesjs-forms) live in luna-forms (`app/formsapi`, `LUNA_FORMS_URL`
@@ -276,6 +295,7 @@ go run . migrate         # in production; DB_MIGRATE=true does it at start local
 | `LUNA_PAGES_URL`, `LUNA_PAGES_TOKEN` | luna-pages' internal address and its `LUNA_DASHBOARD_TOKEN`, for the site editor |
 | `LUNA_FILES_URL`, `LUNA_FILES_TOKEN` | luna-files' internal address and its `LUNA_DASHBOARD_TOKEN`, for the files and the editor's images |
 | `LUNA_FORMS_URL`, `LUNA_FORMS_TOKEN` | luna-forms' internal address and its `LUNA_DASHBOARD_TOKEN`, for the editor's forms and the submissions |
+| `LUNA_VAULT_URL`, `LUNA_VAULT_TOKEN` | luna-vault's internal address and its `VAULT_DASHBOARD_TOKEN`, for the Vault section |
 | `LUNA_FILES_MAX_UPLOAD` | bytes sent through the dashboard (luna-files' `FILES_MAX_UPLOAD`, 10 MiB); larger go straight to the storage |
 | `HTTP_TRUSTED_PROXIES` | nginx's network, so login throttling sees the client |
 | `AUTH_SESSION_TTL` | a session's lifetime (`30m`; renewed by the refresh token) |

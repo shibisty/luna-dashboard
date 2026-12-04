@@ -1,0 +1,104 @@
+{{define "vault-status"}}
+{{with .Status}}
+{{if not .SetUp}}
+<div class="card-box vault-state">
+  <h2>{{icon "lock"}}{{$.L.T "Set a vault passphrase first"}}</h2>
+  <p class="muted">{{$.L.T "Vaults keep passwords, API keys and connection data encrypted. The passphrase is yours alone and differs from your login password: without it nobody reads your sealed vaults, not even Luna."}}</p>
+  <p><a class="btn" href="/vault/setup">{{$.L.T "Set the passphrase"}}</a></p>
+</div>
+{{else if .Unlocked}}
+<div class="vault-state unlocked">
+  <span>{{icon "lock_open"}}{{$.L.T "Unlocked until %s" (.UnlockedUntil.Local.Format "15:04")}}</span>
+  <form method="post" action="/vault/lock">{{$.CSRFField}}<button class="outlined">{{icon "lock"}}{{$.L.T "Lock now"}}</button></form>
+</div>
+{{else}}
+<div class="vault-state locked">
+  <span>{{icon "lock"}}{{if .LockedUntil}}{{$.L.T "Too many wrong passphrases: unlocking is possible after %s." (.LockedUntil.Local.Format "15:04")}}{{else}}{{$.L.T "Locked. Secrets need your vault passphrase."}}{{end}}</span>
+  <a class="btn" href="/vault/unlock?back={{$.Back}}">{{icon "lock_open"}}{{$.L.T "Unlock"}}</a>
+</div>
+{{end}}
+{{end}}
+{{end}}
+
+{{define "vault-kind"}}{{if eq .Kind "sealed"}}<span class="chip ok" title="{{.L.T "Only members' passphrases open it"}}">{{.L.T "Sealed"}}</span>{{else}}<span class="chip" title="{{.L.T "Luna's services may be allowed to read it"}}">{{.L.T "Server"}}</span>{{end}}{{end}}
+
+{{define "vault-audit"}}
+<div class="table-wrap"><table class="audit">
+  <thead><tr><th>{{.L.T "When"}}</th><th>{{.L.T "What"}}</th><th>{{.L.T "Subject"}}</th><th>{{.L.T "Fields"}}</th><th>{{.L.T "Who"}}</th><th>{{.L.T "Address"}}</th></tr></thead>
+  <tbody>
+  {{range .Rows}}
+  <tr>
+    <td class="muted">{{.At.Local.Format "2006-01-02 15:04:05"}}</td>
+    <td>{{if .OK}}{{$.L.T (auditTitle .Action)}}{{else}}<span class="chip warn">{{$.L.T (auditTitle .Action)}}</span>{{end}}</td>
+    <td>{{if .Link}}<a href="{{.Link}}">{{.Subject}}</a>{{else}}{{.Subject}}{{end}}{{with .Project}} <span class="muted">· {{.Name}}</span>{{end}}</td>
+    <td>{{range $i, $f := .Fields}}{{if $i}}, {{end}}<code>{{$f}}</code>{{end}}</td>
+    <td class="muted">{{if eq .Actor $.MeID}}{{$.L.T "you"}}{{else}}{{.Actor}}{{end}}</td>
+    <td class="muted">{{.IP}}</td>
+  </tr>
+  {{end}}
+  <tr class="none" {{if .Rows}}hidden{{end}}><td colspan="6">{{.L.T "Nothing yet."}}</td></tr>
+  </tbody>
+</table></div>
+{{with .NextURL}}<p><a href="{{.}}">{{$.L.T "Older"}} →</a></p>{{end}}
+{{end}}
+
+{{define "vault-secret-form"}}
+<label>{{.L.T "Name"}}
+  <input name="name" value="{{.Form.Name}}" maxlength="200" required autocomplete="off">
+  {{with .Errors}}{{template "error" index . "name"}}{{end}}
+</label>
+<label>{{.L.T "Kind"}}
+  <select name="kind">{{range .Kinds}}<option value="{{.Key}}" {{if eq .Key $.Form.Kind}}selected{{end}}>{{$.L.T .Title}}</option>{{end}}</select>
+  {{with .Errors}}{{template "error" index . "kind"}}{{end}}
+</label>
+<label><span>{{.L.T "Address"}} <span class="muted">{{.L.T "not secret: https://…, postgres://host/db; no user or password in it"}}</span></span>
+  <input name="url" value="{{.Form.URL}}" maxlength="2000" autocomplete="off">
+  {{with .Errors}}{{template "error" index . "url"}}{{end}}
+</label>
+<label><span>{{.L.T "Tags"}} <span class="muted">{{.L.T "comma separated, not secret"}}</span></span>
+  <input name="tags" value="{{.Form.Tags}}" maxlength="900" autocomplete="off">
+  {{with .Errors}}{{template "error" index . "tags"}}{{end}}
+</label>
+<fieldset class="vault-fields">
+  <legend>{{.L.T "Fields"}} <span class="muted">{{.L.T "all encrypted; secret ones stay hidden until revealed"}}</span></legend>
+  {{with .Errors}}{{template "error" index . "fields"}}{{end}}
+  <div data-fields>
+  {{range .Form.Fields}}
+  <div class="vault-field" data-field>
+    <input name="fk.{{.N}}" value="{{.Key}}" maxlength="64" placeholder="{{$.L.T "field name"}}" aria-label="{{$.L.T "Field name"}}" autocomplete="off">
+    {{if .Secret}}
+      {{if .Multiline}}<textarea name="fv.{{.N}}" class="masked" rows="3" spellcheck="false" autocomplete="off" placeholder="{{if .Kept}}{{$.L.T "unchanged"}}{{end}}" aria-label="{{$.L.T "Value"}}"></textarea>
+      {{else}}<input name="fv.{{.N}}" type="password" maxlength="65536" autocomplete="new-password" placeholder="{{if .Kept}}{{$.L.T "unchanged"}}{{end}}" aria-label="{{$.L.T "Value"}}">{{end}}
+      {{if .Kept}}<input type="hidden" name="fo.{{.N}}" value="1">{{end}}
+    {{else if .Multiline}}<textarea name="fv.{{.N}}" rows="3" spellcheck="false" aria-label="{{$.L.T "Value"}}">{{.Value}}</textarea>
+    {{else}}<input name="fv.{{.N}}" value="{{.Value}}" maxlength="65536" autocomplete="off" aria-label="{{$.L.T "Value"}}">{{end}}
+    <label class="check"><input type="checkbox" name="fs.{{.N}}" value="1" {{if .Secret}}checked{{end}}> {{$.L.T "secret"}}</label>
+  </div>
+  {{end}}
+  </div>
+  <button type="button" class="text" data-add-field>{{icon "add"}}{{.L.T "Add a field"}}</button>
+</fieldset>
+<label><span>{{.L.T "Change it by"}} <span class="muted">{{.L.T "optional: when the real password or key should be replaced"}}</span></span>
+  <input name="rotate_after" type="date" value="{{.Form.RotateAfter}}">
+  {{with .Errors}}{{template "error" index . "rotate_after"}}{{end}}
+</label>
+<script>
+(function () {
+  var box = document.querySelector('[data-fields]'), add = document.querySelector('[data-add-field]');
+  if (!box || !add) return;
+  add.addEventListener('click', function () {
+    var rows = box.querySelectorAll('[data-field]'), last = rows[rows.length - 1];
+    var n = 0;
+    rows.forEach(function (r) { var k = r.querySelector('input[name^="fk."]'); n = Math.max(n, Number(k.name.slice(3)) + 1); });
+    var row = last.cloneNode(true);
+    row.querySelectorAll('input, textarea').forEach(function (el) {
+      if (el.type === 'hidden') { el.remove(); return; }
+      el.name = el.name.replace(/\.\d+$/, '.' + n);
+      if (el.type === 'checkbox') el.checked = false; else { el.value = ''; el.placeholder = el.name.indexOf('fk.') === 0 ? el.placeholder : ''; }
+    });
+    box.appendChild(row);
+    row.querySelector('input').focus();
+  });
+})();
+</script>
+{{end}}

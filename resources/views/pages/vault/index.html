@@ -1,0 +1,62 @@
+{{define "title"}}{{.L.T "Vault"}} · {{.App}}{{end}}
+{{define "content"}}
+<div class="page-head">
+  <div><h1>{{.L.T "Vault"}}</h1>
+    <div class="sub">{{.L.T "Passwords, API keys and connection data of your projects, encrypted. Every reveal and change is logged."}}</div></div>
+  <div class="tools">
+    {{if .Status.SetUp}}<a class="btn outlined" href="/vault/activity">{{icon "history"}}{{.L.T "Activity"}}</a>
+    {{if .Projects}}<button type="button" data-dialog="new-vault">{{icon "add"}}{{.L.T "New vault"}}</button>{{end}}{{end}}
+  </div>
+</div>
+{{with .Done}}<p class="alert info">{{$.L.T .}}</p>{{end}}
+{{template "vault-status" .}}
+
+{{if .Status.SetUp}}
+{{if not .Projects}}{{template "no-projects" .}}{{else}}
+<div class="data">
+  <div class="table-wrap"><table data-search>
+    <thead><tr><th>{{.L.T "Name"}}</th><th>{{.L.T "Kind"}}</th><th>{{.L.T "Secrets"}}</th><th>{{.L.T "Project"}}</th><th>{{.L.T "Changed"}}</th></tr></thead>
+    <tbody>
+    {{range .Rows}}
+    <tr>
+      <td class="name"><a href="/apps/{{.Project.PublicID}}/vault/{{.ID}}">{{.Name}}</a></td>
+      <td>{{template "vault-kind" (dict "Kind" .Kind "L" $.L)}}</td>
+      <td>{{.Secrets}}</td>
+      <td>{{template "project-chip" .Project}}</td>
+      <td class="muted">{{.UpdatedAt.Local.Format "2006-01-02 15:04"}}</td>
+    </tr>
+    {{end}}
+    <tr class="none" {{if .Rows}}hidden{{end}}><td colspan="5">{{if .Query}}{{.L.T "Nothing matches."}}{{else}}{{.L.T "No vaults yet. Make one for each kind of access: say, “Integrations” for API keys and “Admin logins” for people."}}{{end}}</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<section class="settings">
+  <h2>{{.L.T "Your passphrase"}}</h2>
+  <p class="muted">{{.L.T "Set %s. Keep the recovery code offline: it is the only way back to your sealed vaults if you forget the passphrase." (.Status.CreatedAt.Local.Format "2006-01-02")}}</p>
+  <p><a href="/vault/passphrase">{{.L.T "Change the passphrase"}}</a> · <a href="/vault/recover">{{.L.T "Forgot it? Use the recovery code"}}</a></p>
+  {{if .Status.Unlocked}}<form method="post" action="/vault/recovery-code" onsubmit="return confirm({{.L.T "Make a new recovery code? The old one stops working."}})">{{.CSRFField}}<button class="text">{{.L.T "Make a new recovery code"}}</button></form>{{end}}
+</section>
+
+<dialog id="new-vault" aria-labelledby="new-vault-title" {{if .OpenNew}}data-open{{end}}>
+  <form method="post" action="/vault" class="dialog-form">
+    {{.CSRFField}}
+    <h2 id="new-vault-title">{{.L.T "New vault"}}</h2>
+    <label>{{.L.T "Project"}}
+      <select name="project">{{range .Projects}}<option value="{{.PublicID}}" {{if or (eq .PublicID (index $.Form "project")) (and (not (index $.Form "project")) $.Project (eq .PublicID $.Project.PublicID))}}selected{{end}}>{{.Name}}</option>{{end}}</select>
+      {{with .Errors}}{{template "error" index . "project"}}{{end}}
+    </label>
+    <label>{{.L.T "Name"}}<input name="name" value="{{index .Form "name"}}" maxlength="100" required autofocus>
+      {{with .Errors}}{{template "error" index . "name"}}{{end}}</label>
+    <fieldset>
+      <legend>{{.L.T "Who can open it"}}</legend>
+      <label class="check"><input type="radio" name="kind" value="sealed" {{if ne (index .Form "kind") "server"}}checked{{end}}> <span><strong>{{.L.T "Sealed"}}</strong> — {{.L.T "only your passphrase opens it. For logins people use. Luna's services never read it."}}</span></label>
+      <label class="check"><input type="radio" name="kind" value="server" {{if eq (index .Form "kind") "server"}}checked{{end}}> <span><strong>{{.L.T "Server"}}</strong> — {{.L.T "encrypted with Luna's master key, so Luna's services (the helpdesk, integrations) may be allowed to use it. You still need your passphrase to see it."}}</span></label>
+      {{with .Errors}}{{template "error" index . "kind"}}{{end}}
+    </fieldset>
+    <div class="dialog-actions"><button type="button" class="text" data-close>{{.L.T "Cancel"}}</button><button>{{.L.T "Create"}}</button></div>
+  </form>
+</dialog>
+{{end}}
+{{end}}
+{{end}}

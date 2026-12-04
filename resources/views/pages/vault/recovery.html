@@ -1,0 +1,8 @@
+{{define "title"}}{{.L.T "Recovery code"}} · {{.App}}{{end}}
+{{define "content"}}
+<h1>{{.L.T "Your recovery code"}}</h1>
+{{if .Recovered}}<p class="alert info">{{.L.T "The new passphrase is set. The old recovery code no longer works; here is the new one."}}</p>{{end}}
+<p>{{.L.T "Write it down or keep it in a password manager, away from this computer. It is shown only now. With it you can set a new passphrase if you forget yours; without both, your sealed vaults cannot be opened by anyone."}}</p>
+<div class="secret"><code>{{.Code}}</code> <button type="button" class="text" data-copy="{{.Code}}" data-copied="{{.L.T "Copied"}}">{{icon "content_copy"}}{{.L.T "Copy"}}</button></div>
+<p><a class="btn" href="/vault">{{.L.T "I have saved it"}}</a></p>
+{{end}}

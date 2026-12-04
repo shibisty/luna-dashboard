@@ -312,4 +312,24 @@
     .consent[hidden] { display: none; }
     .consent p { margin: 0; color: var(--text-2); line-height: 1.5; }
     .consent-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* The vault */
+.vault-state { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line, rgba(127,127,127,.25)); }
+.vault-state > span { display: inline-flex; align-items: center; gap: 8px; }
+.vault-state form { margin: 0; }
+.vault-state.unlocked { background: rgba(46, 125, 50, .08); }
+.vault-state.locked { background: rgba(237, 108, 2, .08); }
+.card-box.vault-state { display: block; }
+.card-box.vault-state h2 { display: flex; align-items: center; gap: 8px; }
+fieldset.vault-fields .vault-field { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr auto; gap: 8px; align-items: start; margin-bottom: 8px; }
+fieldset.vault-fields .vault-field label.check { margin: 0; white-space: nowrap; align-self: center; }
+textarea.masked { -webkit-text-security: disc; font-family: monospace; }
+table.vault-values th .i { width: 16px; height: 16px; vertical-align: -2px; opacity: .7; }
+table.vault-values th { width: 1%; white-space: nowrap; text-align: left; vertical-align: top; }
+table.vault-values code.value { white-space: pre-wrap; word-break: break-all; }
+table.vault-values code.value.shown { background: rgba(255, 193, 7, .18); }
+table.vault-values button.done { color: var(--ok, #2e7d32); }
+table.audit td { vertical-align: top; }
+p.small { font-size: .875em; }
+@media (max-width: 600px) { fieldset.vault-fields .vault-field { grid-template-columns: 1fr; } }
 </style>{{end}}

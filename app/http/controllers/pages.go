@@ -177,7 +177,9 @@ func (h Pages) Editor(c *web.Ctx) error {
 		"forms": forms,
 		"app":   a.PublicID,
 		"lang":  l.Code(),
-		"fonts": "/editor/fonts",
+		// GrapesJS' own messages for a language its bundle lacks (Ukrainian).
+		"grapesLocale": l.EditorMessages(),
+		"fonts":        "/editor/fonts",
 		// The plugins' block labels and categories, and titles for the
 		// panel buttons, in the dashboard's language (GrapesJS' own
 		// locale covers the rest; plugins without one stay English).

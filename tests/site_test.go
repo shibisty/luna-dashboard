@@ -1,6 +1,9 @@
 package tests
 
 import (
+	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -30,7 +33,7 @@ func TestPublicSite(t *testing.T) {
 		t.Fatal("a placeholder was left")
 	}
 	c.Get("/docs/page-data.md").AssertOK().AssertHeader("Content-Type", "text/markdown; charset=utf-8").AssertSee("# Page data", "```bash")
-	apptest.New(t, app).WithHeader("Accept-Language", "ru").Get("/docs/forms").AssertOK().AssertSee("Формы", "Скачать CSV")
+	apptest.New(t, app).Get("/ru/docs/forms").AssertOK().AssertSee("Формы", "Скачать CSV")
 	c.Get("/docs/nope").AssertNotFound()
 
 	// The terms and the policy, with the operator.
@@ -79,4 +82,88 @@ func TestNoAnalyticsWithoutID(t *testing.T) {
 	t.Setenv("GOOGLE_ANALYTICS_ID", "")
 	t.Setenv("GOOGLE_TAG_MANAGER_ID", "")
 	apptest.New(t, newApp(t)).Get("/").AssertOK().AssertDontSee(`id="consent"`, "googletagmanager")
+}
+
+// TestLanguagePrefixes: the address says a public page's language: "/…"
+// English whatever the browser or the cookie says, "/ru/…", "/ua/…".
+func TestLanguagePrefixes(t *testing.T) {
+	app := newApp(t)
+	c := apptest.New(t, app)
+	ru := c.WithHeader("Accept-Language", "ru").WithHeader("Cookie", "luna_lang=ru")
+
+	// "/" stays English; the same page in the other languages is linked.
+	ru.Get("/").AssertOK().AssertSee(`<html lang="en"`, `<link rel="canonical" href="http://localhost:8080/">`,
+		`<link rel="alternate" hreflang="ru" href="http://localhost:8080/ru/">`,
+		`<link rel="alternate" hreflang="uk" href="http://localhost:8080/ua/">`,
+		`<link rel="alternate" hreflang="x-default" href="http://localhost:8080/">`)
+	ru.Get("/docs/forms").AssertOK().AssertSee(`<html lang="en"`, "Download CSV")
+
+	// /ru/ and /ua/: the language, its own links, the switch keeps the page.
+	c.Get("/ru").AssertRedirect("/ru/")
+	c.Get("/ua").AssertRedirect("/ua/")
+	c.Get("/ru/").AssertOK().AssertSee(`<html lang="ru"`, `<link rel="canonical" href="http://localhost:8080/ru/">`,
+		`href="/ru/docs/getting-started"`, `href="/ru/#features"`, `href="/ru/privacy"`)
+	c.Get("/ua/docs").AssertOK().AssertSee(`<html lang="uk"`, `href="/ua/docs/forms"`,
+		`href="/prefs?lang=ru&amp;back=%2fru%2fdocs"`, `href="/prefs?lang=en&amp;back=%2fdocs"`)
+	r := c.Get("/ru/docs/forms").AssertOK().AssertSee(`<html lang="ru"`, "Скачать CSV", `href="/ru/docs/files"`, `href="/ru/docs/forms.md"`)
+	if strings.Contains(r.Text(), `href="/docs/files"`) {
+		t.Fatal("a guide's link was left in English")
+	}
+	c.Get("/ru/docs/forms.md").AssertOK().AssertSee("](http://localhost:8080/ru/docs/files)")
+	c.Get("/ua/terms").AssertOK().AssertSee(`<html lang="uk"`)
+	c.Get("/ua/privacy").AssertOK().AssertSee(`<html lang="uk"`, "luna_consent")
+	c.Get("/ua/policy").AssertRedirect("/ua/privacy")
+	c.Get("/de/docs").AssertNotFound()
+
+	// The dashboard's own pages still follow the cookie.
+	d := developer(t, apptest.New(t, app), "ann@example.com")
+	d.WithHeader("Cookie", "luna_lang=uk").Get("/pages").AssertOK().AssertSee(`<html lang="uk"`)
+	d.Get("/prefs?lang=uk&back=/ua/docs").AssertRedirect("/ua/docs")
+
+	// For crawlers: every language in the sitemap, with alternates.
+	c.Get("/sitemap.xml").AssertOK().AssertSee("<loc>http://localhost:8080/ua/docs/forms</loc>", "<loc>http://localhost:8080/ru/</loc>",
+		`xmlns:xhtml="http://www.w3.org/1999/xhtml"`, `<xhtml:link rel="alternate" hreflang="uk" href="http://localhost:8080/ua/docs/forms"/>`)
+	c.Get("/robots.txt").AssertOK().AssertSee("Allow: /ru/", "Allow: /ua/")
+}
+
+// The Ukrainian guides and legal pages exist for every Russian one, with the
+// same sections and placeholders, and /ua/ serves them.
+func TestUkrainianContent(t *testing.T) {
+	for _, dir := range []string{"docs", "legal"} {
+		ru, _ := filepath.Glob(filepath.Join("..", "resources", "content", "ru", dir, "*.md"))
+		if len(ru) == 0 {
+			t.Fatal("no Russian content in", dir)
+		}
+		for _, p := range ru {
+			uk := strings.Replace(p, string(filepath.Separator)+"ru"+string(filepath.Separator), string(filepath.Separator)+"uk"+string(filepath.Separator), 1)
+			a, err1 := os.ReadFile(p)
+			b, err2 := os.ReadFile(uk)
+			if err1 != nil || err2 != nil {
+				t.Fatalf("%s: %v %v", uk, err1, err2)
+			}
+			shape := func(s string) string {
+				var out []string
+				for _, line := range strings.Split(s, "\n") {
+					if strings.HasPrefix(line, "#") && !strings.HasPrefix(line, "# ") || strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "```") {
+						out = append(out, strings.Fields(line)[0])
+					}
+				}
+				// Code blocks keep their placeholders; prose keeps links and inline code.
+				fenced := regexp.MustCompile("(?s)```.*?```")
+				for _, block := range fenced.FindAllString(s, -1) {
+					out = append(out, regexp.MustCompile(`\{\{[a-z.]+\}\}`).FindAllString(block, -1)...)
+				}
+				out = append(out, regexp.MustCompile(`\{\{[a-z.]+\}\}|\]\([^)]+\)|`+"`[^`\n]+`").FindAllString(fenced.ReplaceAllString(s, ""), -1)...)
+				return strings.Join(out, "\n")
+			}
+			if shape(string(a)) != shape(string(b)) {
+				t.Errorf("%s does not match %s (headings, code, links or placeholders)", uk, p)
+			}
+		}
+	}
+	app := newApp(t)
+	c := apptest.New(t, app)
+	c.Get("/ua/docs/forms").AssertOK().AssertSee(`<html lang="uk"`, "Завантажити CSV", `href="/ua/docs/files"`)
+	c.Get("/ua/privacy").AssertOK().AssertSee("Політика конфіденційності", "Google Tag Manager")
+	c.Get("/ua/terms").AssertOK().AssertSee("Умови використання", `href="/ua/privacy"`)
 }

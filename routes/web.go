@@ -10,6 +10,7 @@ import (
 
 	"luna-dashboard/app/fontsproxy"
 	"luna-dashboard/app/http/controllers"
+	"luna-dashboard/app/locale"
 	"luna-dashboard/app/sessions"
 )
 
@@ -57,13 +58,28 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 	}, st.Bearer())
 	app.Router.Group("/", func(r *web.Router) {
 		r.Use(keeper.Renew(), au.Web(), au.CSRF())
-		r.Get("/", home.Index).Name("home")
-		// The public site: the guides, the terms, the privacy policy.
-		r.Get("/docs", site.Docs).Name("docs")
-		r.Get("/docs/{slug}", site.Doc).Name("docs.show")
-		r.Get("/terms", site.Legal("terms")).Name("terms")
-		r.Get("/privacy", site.Legal("privacy")).Name("privacy")
+		// The public site: the landing page, the guides, the terms, the
+		// privacy policy. The address says the language: "/…" is always
+		// English, "/ru/…" Russian, "/ua/…" Ukrainian.
+		r.Get("/", controllers.In(locale.EN, home.Index)).Name("home")
+		r.Get("/docs", controllers.In(locale.EN, site.Docs)).Name("docs")
+		r.Get("/docs/{slug}", controllers.In(locale.EN, site.Doc)).Name("docs.show")
+		r.Get("/terms", controllers.In(locale.EN, site.Legal("terms"))).Name("terms")
+		r.Get("/privacy", controllers.In(locale.EN, site.Legal("privacy"))).Name("privacy")
 		r.Get("/policy", controllers.Redirect("/privacy"))
+		for _, l := range locale.All {
+			p := l.Prefix()
+			if p == "" {
+				continue
+			}
+			r.Get(p, controllers.Redirect(p+"/"))
+			r.Get(p+"/", controllers.In(l, home.Index))
+			r.Get(p+"/docs", controllers.In(l, site.Docs))
+			r.Get(p+"/docs/{slug}", controllers.In(l, site.Doc))
+			r.Get(p+"/terms", controllers.In(l, site.Legal("terms")))
+			r.Get(p+"/privacy", controllers.In(l, site.Legal("privacy")))
+			r.Get(p+"/policy", controllers.Redirect(p+"/privacy"))
+		}
 		r.Get("/dashboard", home.Dashboard, au.Require()).Name("dashboard")
 		r.Get("/prefs", controllers.Prefs).Name("prefs")
 		// The sidebar's project (a cookie; "" = all projects).

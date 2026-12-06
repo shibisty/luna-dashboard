@@ -4,7 +4,7 @@
   <h1>{{.L.T "Docs"}}</h1>
   <p class="lede">{{.L.T "Guides to every part of Luna, from your first project to the APIs. Each guide is also available as Markdown for your tools and language models."}}</p>
   <div class="guides">
-    {{range $i, $d := .Docs}}<a class="guide" href="/docs/{{$d.Slug}}"><span class="n">{{$.L.T "Guide %d" (inc $i)}}</span><strong>{{$d.Title}}</strong><span>{{$d.Description}}</span></a>{{end}}
+    {{range $i, $d := .Docs}}<a class="guide" href="{{lp $.Lang "/docs/"}}{{$d.Slug}}"><span class="n">{{$.L.T "Guide %d" (inc $i)}}</span><strong>{{$d.Title}}</strong><span>{{$d.Description}}</span></a>{{end}}
   </div>
 </div>
 {{end}}

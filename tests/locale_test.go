@@ -35,6 +35,9 @@ func TestEveryTemplateTextIsTranslated(t *testing.T) {
 			if !locale.HasRU(s) {
 				t.Errorf("%s: no Russian for %q", path, s)
 			}
+			if !locale.HasUK(s) {
+				t.Errorf("%s: no Ukrainian for %q", path, s)
+			}
 		}
 		return nil
 	})

@@ -3,6 +3,9 @@ package locale
 import (
 	"net/http"
 	"net/http/httptest"
+	"regexp"
+	"sort"
+	"strings"
 	"testing"
 
 	"fullstack-validation"
@@ -16,12 +19,41 @@ func TestFromAcceptLanguage(t *testing.T) {
 		"de-DE,de;q=0.9,ru;q=0.8,en;q=.7": "ru",
 		"fr, en;q=0.1, ru;q=0.5":          "ru",
 		"ru;q=0, en":                      "en",
-		"uk":                              "en",
+		"uk":                              "uk",
+		"uk-UA,uk;q=0.9,ru;q=0.8":         "uk",
+		"de, uk;q=0.4, ru;q=0.5":          "ru",
+		"ua":                              "en",
 		"RU":                              "ru",
 	} {
 		if got := FromAcceptLanguage(header).Code(); got != want {
 			t.Errorf("%q: %s, want %s", header, got, want)
 		}
+	}
+}
+
+func TestPaths(t *testing.T) {
+	for _, c := range []struct {
+		l          *Lang
+		path, want string
+	}{
+		{EN, "/", "/"}, {EN, "/docs", "/docs"}, {RU, "/", "/ru/"}, {RU, "/docs/forms", "/ru/docs/forms"},
+		{UK, "/terms", "/ua/terms"}, {UK, "/#features", "/ua/#features"}, {UK, "", "/ua/"},
+	} {
+		if got := c.l.Path(c.path); got != c.want {
+			t.Errorf("%s %q: %q, want %q", c.l.Code(), c.path, got, c.want)
+		}
+	}
+	if UK.Code() != "uk" || UK.Prefix() != "/ua" || UK.Name() != "Українська" {
+		t.Fatal("Ukrainian")
+	}
+}
+
+func TestWithLangWins(t *testing.T) {
+	r := httptest.NewRequest("GET", "/ua/docs", nil)
+	r.Header.Set("Accept-Language", "ru")
+	r.AddCookie(&http.Cookie{Name: LangCookie, Value: "en"})
+	if Detect(WithLang(r, UK)) != UK {
+		t.Fatal("the address should win")
 	}
 }
 
@@ -88,5 +120,46 @@ func TestValidationMessages(t *testing.T) {
 	}
 	if EN.Msg("The email field is required.") != "The email field is required." {
 		t.Fatal("English")
+	}
+}
+
+// TestUkrainianMatchesRussian: the two catalogues translate the same
+// texts, with the same placeholders and markup.
+func TestUkrainianMatchesRussian(t *testing.T) {
+	sig := regexp.MustCompile(`%\[?\d*\]?[sdv]|<[^>]+>`)
+	same := func(a, b string) bool {
+		x, y := sig.FindAllString(a, -1), sig.FindAllString(b, -1)
+		sort.Strings(x)
+		sort.Strings(y)
+		return strings.Join(x, " ") == strings.Join(y, " ")
+	}
+	for k, r := range ru {
+		u, ok := uk[k]
+		if !ok {
+			t.Errorf("no Ukrainian for %q", k)
+			continue
+		}
+		if !same(r, u) {
+			t.Errorf("%q: placeholders or markup differ: %q / %q", k, r, u)
+		}
+	}
+	for k := range uk {
+		if _, ok := ru[k]; !ok {
+			t.Errorf("Ukrainian %q has no Russian", k)
+		}
+	}
+	if len(ukPatterns()) != len(ruPatterns()) {
+		t.Fatal("pattern lists differ")
+	}
+	for noun := range ruPlurals {
+		if len(ukPlurals[noun]) != 3 {
+			t.Errorf("no Ukrainian forms for %q", noun)
+		}
+	}
+	if got := UK.N(3, "file"); got != "3 файли" {
+		t.Fatalf("N: %q", got)
+	}
+	if got := UK.Msg("The email field is required."); got != "Поле «Email» обов'язкове." {
+		t.Fatalf("Msg: %q", got)
 	}
 }

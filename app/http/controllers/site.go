@@ -33,15 +33,62 @@ func (h Site) content() site.Content {
 	return site.Content{FS: fsys, Cfg: h.cfg()}
 }
 
+// In serves a public page in a language: the address says it ("/…" is
+// English, "/ru/…" Russian, "/ua/…" Ukrainian), whatever the cookie says.
+func In(l *locale.Lang, h web.Handler) web.Handler {
+	return func(c *web.Ctx) error {
+		c.R = locale.WithLang(c.R, l)
+		return h(c)
+	}
+}
+
+// LangPath is a public site's path in a language (the templates' lp):
+// lp .Lang "/docs" → "/ru/docs".
+func LangPath(l *locale.Lang, path string) string {
+	if l == nil {
+		return path
+	}
+	return l.Path(path)
+}
+
+// Alternate is the same page in another language (hreflang).
+type Alternate struct{ Lang, Href string }
+
 // sitePage is page() for the public site: its layout, the address search
-// engines should use, the description.
+// engines should use (in the page's language) and the same page in the
+// other languages, the description. path is the English path ("/docs");
+// Path keeps it for the menus.
 func (h Site) sitePage(c *web.Ctx, path, description string, extra map[string]any) map[string]any {
 	data := page(h.App, c, extra)
+	l := locale.Detect(c.R)
+	base := h.cfg().URL
 	data["Site"] = true
-	data["Canonical"] = h.cfg().URL + path
+	data["Canonical"] = base + l.Path(path)
 	data["Description"] = description
 	data["Path"] = path
+	alts := make([]Alternate, 0, len(locale.All))
+	back := map[string]string{}
+	for _, x := range locale.All {
+		alts = append(alts, Alternate{x.Code(), base + x.Path(path)})
+		back[x.Code()] = x.Path(path)
+	}
+	data["Alternates"] = alts
+	data["XDefault"] = base + path
+	data["LangBack"] = back
 	return data
+}
+
+// localLinks points a page's own links (/docs/…, /terms, /privacy) at the
+// language's copies: in rendered HTML and in Markdown.
+func localLinks(l *locale.Lang, s string) string {
+	if l.Prefix() == "" {
+		return s
+	}
+	p := l.Prefix()
+	return strings.NewReplacer(
+		`href="/docs`, `href="`+p+`/docs`, `href="/terms"`, `href="`+p+`/terms"`, `href="/privacy"`, `href="`+p+`/privacy"`,
+		"](/docs", "]("+p+"/docs", "](/terms)", "]("+p+"/terms)", "](/privacy)", "]("+p+"/privacy)",
+	).Replace(s)
 }
 
 // Landing is / : what Luna is, for everyone (a signed-in developer gets
@@ -78,7 +125,7 @@ func (h Site) Doc(c *web.Ctx) error {
 		return web.Error(http.StatusNotFound, "No such guide.")
 	}
 	if raw {
-		return markdownReply(c, "# "+d.Title+"\n\n> "+d.Description+"\n\n"+absolute(h.cfg().URL, d.Source))
+		return markdownReply(c, "# "+d.Title+"\n\n> "+d.Description+"\n\n"+absolute(h.cfg().URL, localLinks(l, d.Source)))
 	}
 	var toc []TocItem
 	for _, m := range h2Line.FindAllStringSubmatch(d.Source, -1) {
@@ -97,7 +144,7 @@ func (h Site) Doc(c *web.Ctx) error {
 		}
 	}
 	return c.HTML(http.StatusOK, "pages/site/doc", h.sitePage(c, "/docs/"+slug, d.Description, map[string]any{
-		"Doc": d, "Body": site.Markdown(d.Source), "Toc": toc, "Docs": all, "Prev": prev, "Next": next,
+		"Doc": d, "Body": template.HTML(localLinks(l, string(site.Markdown(d.Source)))), "Toc": toc, "Docs": all, "Prev": prev, "Next": next,
 	}))
 }
 
@@ -110,7 +157,7 @@ func (h Site) Legal(name string) web.Handler {
 			return web.Error(http.StatusNotFound, "Not found.")
 		}
 		return c.HTML(http.StatusOK, "pages/site/legal", h.sitePage(c, "/"+name, d.Description, map[string]any{
-			"Doc": d, "Body": site.Markdown(d.Source),
+			"Doc": d, "Body": template.HTML(localLinks(l, string(site.Markdown(d.Source)))),
 		}))
 	}
 }
@@ -130,6 +177,11 @@ var privatePaths = []string{"/apps", "/pages", "/templates", "/forms", "/submiss
 func (h Site) Robots(c *web.Ctx) error {
 	var b strings.Builder
 	b.WriteString("User-agent: *\nAllow: /$\nAllow: /docs\nAllow: /terms\nAllow: /privacy\nAllow: /llms.txt\nAllow: /llms-full.txt\n")
+	for _, l := range locale.All {
+		if l.Prefix() != "" {
+			b.WriteString("Allow: " + l.Prefix() + "/\n")
+		}
+	}
 	for _, p := range privatePaths {
 		b.WriteString("Disallow: " + p + "\n")
 	}
@@ -137,14 +189,23 @@ func (h Site) Robots(c *web.Ctx) error {
 	return textReply(c, "text/plain; charset=utf-8", b.String())
 }
 
-// Sitemap is /sitemap.xml: the landing page, the guides, the legal pages.
+// Sitemap is /sitemap.xml: the landing page, the guides, the legal pages,
+// each in every language, with the others as alternates (hreflang).
 func (h Site) Sitemap(c *web.Ctx) error {
 	cfg := h.cfg()
 	var b strings.Builder
-	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
+	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" +
+		`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">` + "\n")
 	add := func(path, freq, prio string) {
-		fmt.Fprintf(&b, "  <url><loc>%s</loc><changefreq>%s</changefreq><priority>%s</priority></url>\n",
-			template.HTMLEscapeString(cfg.URL+path), freq, prio)
+		var alts strings.Builder
+		for _, x := range locale.All {
+			fmt.Fprintf(&alts, `<xhtml:link rel="alternate" hreflang="%s" href="%s"/>`, x.Code(), template.HTMLEscapeString(cfg.URL+x.Path(path)))
+		}
+		fmt.Fprintf(&alts, `<xhtml:link rel="alternate" hreflang="x-default" href="%s"/>`, template.HTMLEscapeString(cfg.URL+path))
+		for _, l := range locale.All {
+			fmt.Fprintf(&b, "  <url><loc>%s</loc>%s<changefreq>%s</changefreq><priority>%s</priority></url>\n",
+				template.HTMLEscapeString(cfg.URL+l.Path(path)), alts.String(), freq, prio)
+		}
 	}
 	add("/", "weekly", "1.0")
 	add("/docs", "weekly", "0.8")

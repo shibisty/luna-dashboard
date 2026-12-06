@@ -52,26 +52,37 @@ several dashboard replicas keep sessions sticky.
 The pages follow Material UI's look (an AppBar, Paper cards, contained buttons, outlined fields),
 written as plain CSS in `resources/views/layouts/app.html` with the palette in
 `partials/theme.html`; the editor's `luna-theme.css` uses the same palette. The theme is light,
-dark, or the system's (`prefers-color-scheme`), and the dashboard speaks English or Russian. The
+dark, or the system's (`prefers-color-scheme`), and the dashboard speaks English, Russian or Ukrainian. The
 switches in the bar go through `GET /prefs?lang=&theme=&back=`, which keeps the choice for a year
 in the `luna_lang` and `luna_theme` cookies; without them the language comes from the browser's
 `Accept-Language` and the theme from the system.
 
 Templates are written in English and translate with `{{.L.T "Text"}}` (`{{.L.H …}}` for text with
-markup, `{{.L.N 3 "user"}}` for counts); `app/locale/ru.go` is the Russian catalogue, and a test
-fails when a template's text has no translation there. Validation messages and the services'
+markup, `{{.L.N 3 "user"}}` for counts); `app/locale/ru.go` and `app/locale/uk.go` are the Russian and
+Ukrainian catalogues, and a test fails when a template's text has no translation in either (or
+when the two disagree on keys, placeholders or markup). Validation messages and the services'
 errors are translated by pattern (`The {field} field is required.`), field names by their
-`field:` keys. The editor gets GrapesJS' Russian locale, Russian block labels and button
-tooltips; plugins without a Russian locale stay English.
+`field:` keys. The editor gets GrapesJS' locale (Russian from the bundle; GrapesJS has no
+Ukrainian, so `app/locale/grapesjs_uk.json` goes in the editor's config), translated block labels
+and button tooltips; plugins without a locale stay English.
 
 ## The public site
 
 `/` is the landing page (a signed-in developer gets *Open the dashboard* instead of the sign-up),
 with its own frame (`partials/site.html`): a header, a footer, the cookie banner.
 
+**Languages in the address**: the public pages without a prefix are always English, whatever the
+cookie or the browser says; `/ru/…` is Russian and `/ua/…` Ukrainian (`lang="uk"` in the HTML),
+for `/`, `/docs`, `/docs/{slug}`, `/terms` and `/privacy` (`/ru` redirects to `/ru/`). Each page
+links its other languages (`hreflang`, with `x-default` on the English one), the canonical
+address keeps the prefix, the sitemap lists every language with its alternates, and links inside
+the guides stay in the reader's language. The language switch on these pages goes to the same
+page in the other language. A new language is a `locale.Lang` with a prefix in `locale.All`, a
+catalogue, and `resources/content/<code>/`.
+
 - **Guides** (`/docs`, `/docs/{slug}`, and `/docs/{slug}.md` as Markdown) are Markdown files in
   `resources/content/<lang>/docs/NN-slug.md` with a `title:` / `description:` header; a guide
-  without a Russian copy shows the English one. `app/site` renders the Markdown subset they use
+  without a copy in the language shows the English one. `app/site` renders the Markdown subset they use
   (headings with ids, lists, tables, fenced code, notes, links) and fills `{{dashboard}}`,
   `{{auth}}`, `{{pages}}`, `{{files}}`, `{{forms}}`, `{{operator}}`, `{{email}}`, `{{updated}}`.
 - **Terms** (`/terms`) and **privacy policy** (`/privacy`, `/policy` redirects) are

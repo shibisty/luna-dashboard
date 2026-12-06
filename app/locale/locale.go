@@ -1,13 +1,16 @@
 // Package locale holds the dashboard's languages: English, in which the
-// templates and the code are written, and Russian. The English text is the
-// key: a string with no translation is shown as written.
+// templates and the code are written, Russian and Ukrainian. The English
+// text is the key: a string with no translation is shown as written.
 //
-// The language comes from the luna_lang cookie (set by /prefs), else from
-// the browser's Accept-Language; the theme from luna_theme (light, dark, or
-// system: the operating system's choice through prefers-color-scheme).
+// The language comes from the request's context (the public site's
+// /ru/… and /ua/… pages fix it, and its unprefixed pages fix English),
+// else from the luna_lang cookie (set by /prefs), else from the browser's
+// Accept-Language; the theme from luna_theme (light, dark, or system: the
+// operating system's choice through prefers-color-scheme).
 package locale
 
 import (
+	"context"
 	"fmt"
 	"html/template"
 	"net/http"
@@ -31,17 +34,34 @@ const (
 type Lang struct {
 	code     string
 	name     string
+	prefix   string // the public site's path prefix: "" (English), "/ru", "/ua"
 	dict     map[string]string
 	patterns []pattern
 	plurals  map[string][]string
 	plural   func(n int) int
 }
 
-// Code is the language's tag: "en" or "ru".
+// Code is the language's tag: "en", "ru" or "uk".
 func (l *Lang) Code() string { return l.code }
 
-// Name is the language's own name: "English", "Русский".
+// Name is the language's own name: "English", "Русский", "Українська".
 func (l *Lang) Name() string { return l.name }
+
+// Prefix is the language's path prefix on the public site: "" for
+// English, "/ru", "/ua" (Ukrainian's tag is uk, its address ua).
+func (l *Lang) Prefix() string { return l.prefix }
+
+// Path is a public site's path in the language: "/docs" → "/ru/docs",
+// "/" → "/ru/", "/#features" → "/ru/#features"; English keeps it.
+func (l *Lang) Path(p string) string {
+	if l.prefix == "" {
+		return p
+	}
+	if p == "" || p == "/" {
+		return l.prefix + "/"
+	}
+	return l.prefix + p
+}
 
 var (
 	// EN is English, the language the dashboard is written in.
@@ -52,11 +72,21 @@ var (
 		return 1
 	}}
 	// RU is Russian.
-	RU = &Lang{code: "ru", name: "Русский", dict: ru, patterns: ruPatterns(), plurals: ruPlurals, plural: ruPlural}
+	RU = &Lang{code: "ru", name: "Русский", prefix: "/ru", dict: ru, patterns: ruPatterns(), plurals: ruPlurals, plural: ruPlural}
+	// UK is Ukrainian (tag uk; the public site's addresses use /ua).
+	UK = &Lang{code: "uk", name: "Українська", prefix: "/ua", dict: uk, patterns: ukPatterns(), plurals: ukPlurals, plural: ruPlural}
 
 	// All is every language, in the order the switch shows them.
-	All = []*Lang{EN, RU}
+	All = []*Lang{EN, RU, UK}
 )
+
+type ctxKey struct{}
+
+// WithLang fixes the request's language (the public site's pages: the
+// address says it).
+func WithLang(r *http.Request, l *Lang) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), ctxKey{}, l))
+}
 
 // Get returns the language with a code; English for any other.
 func Get(code string) *Lang {
@@ -78,9 +108,13 @@ func Supported(code string) bool {
 	return false
 }
 
-// Detect returns the request's language: the cookie, else the first
-// supported language of Accept-Language by quality, else English.
+// Detect returns the request's language: the one WithLang fixed, else
+// the cookie, else the first supported language of Accept-Language by
+// quality, else English.
 func Detect(r *http.Request) *Lang {
+	if l, ok := r.Context().Value(ctxKey{}).(*Lang); ok {
+		return l
+	}
 	if c, err := r.Cookie(LangCookie); err == nil && Supported(c.Value) {
 		return Get(c.Value)
 	}
@@ -157,6 +191,9 @@ func (l *Lang) T(s string, args ...any) string {
 
 // HasRU reports whether s has a Russian translation (for the tests).
 func HasRU(s string) bool { _, ok := ru[s]; return ok }
+
+// HasUK reports whether s has a Ukrainian translation (for the tests).
+func HasUK(s string) bool { _, ok := uk[s]; return ok }
 
 // H translates s, which holds trusted markup (<code>, <strong>, links),
 // and fills in args HTML-escaped.

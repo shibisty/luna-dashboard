@@ -10,7 +10,7 @@
 
 {{define "consent"}}{{if .Tracking}}
 <div class="consent" id="consent" role="region" aria-label="{{.L.T "Cookies"}}" data-ga="{{.Analytics}}" data-gtm="{{.TagManager}}" {{if .Consent}}hidden{{end}}>
-  <p>{{.L.T "We would like to use Google's analytics cookies (Google Analytics, Google Tag Manager) to see which pages are used. They load only if you agree."}} <a href="/privacy">{{.L.T "Privacy policy"}}</a></p>
+  <p>{{.L.T "We would like to use Google's analytics cookies (Google Analytics, Google Tag Manager) to see which pages are used. They load only if you agree."}} <a href="{{lp .Lang "/privacy"}}">{{.L.T "Privacy policy"}}</a></p>
   <div class="consent-actions">
     <button type="button" class="text" data-consent="denied">{{.L.T "Decline"}}</button>
     <button type="button" data-consent="granted">{{.L.T "Accept"}}</button>
@@ -61,11 +61,11 @@
 {{define "sitebar"}}
 <header class="sitebar">
   <div class="wrap">
-    <a class="logo" href="/" aria-label="Luna">{{icon "moon"}}<span class="label">Luna</span></a>
+    <a class="logo" href="{{lp .Lang "/"}}" aria-label="Luna">{{icon "moon"}}<span class="label">Luna</span></a>
     <nav class="sitenav" aria-label="{{.L.T "Site"}}">
-      <a href="/#features"{{if eq .Path "/"}} class="here"{{end}}>{{.L.T "Features"}}</a>
-      <a href="/docs"{{if hasPrefix .Path "/docs"}} class="here" aria-current="page"{{end}}>{{.L.T "Docs"}}</a>
-      <a href="/docs/luna-studio">Luna Studio</a>
+      <a href="{{lp .Lang "/#features"}}"{{if eq .Path "/"}} class="here"{{end}}>{{.L.T "Features"}}</a>
+      <a href="{{lp .Lang "/docs"}}"{{if hasPrefix .Path "/docs"}} class="here" aria-current="page"{{end}}>{{.L.T "Docs"}}</a>
+      <a href="{{lp .Lang "/docs/luna-studio"}}">Luna Studio</a>
     </nav>
     <span class="spacer"></span>
     {{template "lang-menu" .}}
@@ -84,26 +84,26 @@
 <footer class="sitefooter">
   <div class="wrap">
     <div class="foot-brand">
-      <a class="logo" href="/">{{icon "moon"}}<span class="label">Luna</span></a>
+      <a class="logo" href="{{lp .Lang "/"}}">{{icon "moon"}}<span class="label">Luna</span></a>
       <p class="muted">{{.L.T "A backend for websites and apps."}}</p>
     </div>
     <nav aria-label="{{.L.T "Product"}}">
       <h3>{{.L.T "Product"}}</h3>
-      <a href="/#features">{{.L.T "Features"}}</a>
-      <a href="/docs">{{.L.T "Docs"}}</a>
-      <a href="/docs/getting-started">{{.L.T "Getting started"}}</a>
-      <a href="/docs/luna-studio">Luna Studio</a>
+      <a href="{{lp .Lang "/#features"}}">{{.L.T "Features"}}</a>
+      <a href="{{lp .Lang "/docs"}}">{{.L.T "Docs"}}</a>
+      <a href="{{lp .Lang "/docs/getting-started"}}">{{.L.T "Getting started"}}</a>
+      <a href="{{lp .Lang "/docs/luna-studio"}}">Luna Studio</a>
     </nav>
     <nav aria-label="{{.L.T "Developers"}}">
       <h3>{{.L.T "Developers"}}</h3>
-      <a href="/docs/projects-and-keys">{{.L.T "API keys"}}</a>
+      <a href="{{lp .Lang "/docs/projects-and-keys"}}">{{.L.T "API keys"}}</a>
       <a href="/llms.txt">llms.txt</a>
       <a href="/llms-full.txt">llms-full.txt</a>
     </nav>
     <nav aria-label="{{.L.T "Legal"}}">
       <h3>{{.L.T "Legal"}}</h3>
-      <a href="/terms">{{.L.T "Terms of service"}}</a>
-      <a href="/privacy">{{.L.T "Privacy policy"}}</a>
+      <a href="{{lp .Lang "/terms"}}">{{.L.T "Terms of service"}}</a>
+      <a href="{{lp .Lang "/privacy"}}">{{.L.T "Privacy policy"}}</a>
       {{if .Tracking}}<a href="#consent" data-consent-open>{{.L.T "Cookie settings"}}</a>{{end}}
     </nav>
   </div>

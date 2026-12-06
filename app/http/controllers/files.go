@@ -705,7 +705,7 @@ func sizeText(n int64, l *locale.Lang) string {
 		return fmt.Sprintf("%d %s", n, unit)
 	case v < 10 && v != float64(int64(v)):
 		out := fmt.Sprintf("%.1f %s", v, unit)
-		if l != nil && l.Code() == "ru" {
+		if l != nil && l.Code() != "en" { // a decimal comma
 			out = strings.Replace(out, ".", ",", 1)
 		}
 		return out

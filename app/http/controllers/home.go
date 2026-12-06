@@ -28,7 +28,7 @@ func page(app *fullstack.App, c *web.Ctx, extra map[string]any) map[string]any {
 		"App": app.Config.Name, "CSRFField": auth.CSRFField(c),
 		"L": l, "Lang": l, "Langs": locale.All, "Theme": locale.Theme(c.R),
 		"Back": backURL(c.R), "InApps": strings.HasPrefix(c.R.URL.Path, "/apps"),
-		"Year": time.Now().Year(),
+		"Year": time.Now().Year(), "LangBack": map[string]string{},
 	}
 	// Google Analytics (GOOGLE_ANALYTICS_ID) and Google Tag Manager
 	// (GOOGLE_TAG_MANAGER_ID), loaded only once the visitor accepted the
@@ -134,7 +134,7 @@ func localPath(p string) bool {
 	return strings.HasPrefix(p, "/") && !strings.HasPrefix(p, "//") && !strings.HasPrefix(p, "/\\") && !strings.ContainsAny(p, "\r\n")
 }
 
-// Prefs keeps the dashboard's language (?lang=en|ru) and theme
+// Prefs keeps the dashboard's language (?lang=en|ru|uk) and theme
 // (?theme=light|dark|system) in cookies for a year and goes back to the
 // page (?back=, a local path).
 func Prefs(c *web.Ctx) error {

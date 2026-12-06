@@ -1,0 +1,149 @@
+{
+ "assetManager": {
+  "addButton": "Додати зображення",
+  "inputPlh": "http://path/to/the/image.jpg",
+  "modalTitle": "Вибрати зображення",
+  "uploadTitle": "Перетягніть файли сюди або натисніть, щоб завантажити"
+ },
+ "blockManager": {
+  "labels": {},
+  "categories": {}
+ },
+ "domComponents": {
+  "names": {
+   "": "Область",
+   "wrapper": "Тіло",
+   "text": "Текст",
+   "comment": "Коментар",
+   "image": "Зображення",
+   "video": "Відео",
+   "label": "Мітка",
+   "link": "Посилання",
+   "map": "Мапа",
+   "tfoot": "Підвал таблиці",
+   "tbody": "Тіло таблиці",
+   "thead": "Заголовок таблиці",
+   "table": "Таблиця",
+   "row": "Рядок таблиці",
+   "cell": "Клітинка таблиці"
+  }
+ },
+ "deviceManager": {
+  "device": "Пристрій",
+  "devices": {
+   "desktop": "Комп'ютер",
+   "tablet": "Планшет",
+   "mobileLandscape": "Мобільний горизонтально",
+   "mobilePortrait": "Мобільний вертикально"
+  }
+ },
+ "panels": {
+  "buttons": {
+   "titles": {
+    "preview": "Попередній перегляд",
+    "fullscreen": "На весь екран",
+    "sw-visibility": "Показати межі елементів",
+    "export-template": "Показати код",
+    "open-sm": "Відкрити менеджер стилів",
+    "open-tm": "Налаштування",
+    "open-layers": "Відкрити менеджер шарів",
+    "open-blocks": "Відкрити блоки"
+   }
+  }
+ },
+ "selectorManager": {
+  "label": "Класи",
+  "selected": "Вибрано",
+  "emptyState": "- Стан -",
+  "states": {
+   "hover": "Наведення",
+   "active": "Клік",
+   "nth-of-type(2n)": "Парний/Непарний"
+  }
+ },
+ "styleManager": {
+  "empty": "Виберіть елемент, щоб користуватися менеджером стилів",
+  "layer": "Шар",
+  "fileButton": "Зображення",
+  "sectors": {
+   "general": "Загальне",
+   "layout": "Макет",
+   "typography": "Шрифти",
+   "decorations": "Оформлення",
+   "extra": "Додатково",
+   "flex": "Flex-атрибути",
+   "dimension": "Розміри"
+  },
+  "properties": {
+   "text-shadow-h": "X",
+   "text-shadow-v": "Y",
+   "text-shadow-blur": "Розмиття",
+   "text-shadow-color": "Колір",
+   "box-shadow-h": "X",
+   "box-shadow-v": "Y",
+   "box-shadow-blur": "Розмиття",
+   "box-shadow-spread": "Поширення",
+   "box-shadow-color": "Колір",
+   "box-shadow-type": "Тип",
+   "margin-top-sub": "Зверху",
+   "margin-right-sub": "Справа",
+   "margin-bottom-sub": "Знизу",
+   "margin-left-sub": "Зліва",
+   "padding-top-sub": "Зверху",
+   "padding-right-sub": "Справа",
+   "padding-bottom-sub": "Знизу",
+   "padding-left-sub": "Зліва",
+   "border-width-sub": "Ширина",
+   "border-style-sub": "Стиль",
+   "border-color-sub": "Колір",
+   "border-top-left-radius-sub": "Угорі зліва",
+   "border-top-right-radius-sub": "Угорі справа",
+   "border-bottom-right-radius-sub": "Унизу справа",
+   "border-bottom-left-radius-sub": "Унизу зліва",
+   "transform-rotate-x": "Повернути X",
+   "transform-rotate-y": "Повернути Y",
+   "transform-rotate-z": "Повернути Z",
+   "transform-scale-x": "Масштаб X",
+   "transform-scale-y": "Масштаб Y",
+   "transform-scale-z": "Масштаб Z",
+   "transition-property-sub": "Властивість",
+   "transition-duration-sub": "Тривалість",
+   "transition-timing-function-sub": "Функція часу",
+   "background-image-sub": "Зображення",
+   "background-repeat-sub": "Повтор",
+   "background-position-sub": "Позиція",
+   "background-attachment-sub": "Прикріплення",
+   "background-size-sub": "Розмір"
+  }
+ },
+ "traitManager": {
+  "empty": "Виберіть елемент, щоб змінювати його налаштування",
+  "label": "Налаштування компонента",
+  "traits": {
+   "labels": {},
+   "attributes": {
+    "id": {
+     "placeholder": "Напр. текст тут"
+    },
+    "alt": {
+     "placeholder": "Напр. текст тут"
+    },
+    "title": {
+     "placeholder": "Напр. текст тут"
+    },
+    "href": {
+     "placeholder": "Напр. https://google.com"
+    }
+   },
+   "options": {
+    "target": {
+     "false": "Це вікно",
+     "_blank": "Нове вікно"
+    }
+   }
+  }
+ },
+ "storageManager": {
+  "recover": "Відновити незбережені зміни?"
+ }
+}

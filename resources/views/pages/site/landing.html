@@ -8,7 +8,7 @@
       <p class="lead">{{.L.T "Design pages visually, keep structured content, sign in your users, store files and collect forms. Everything is served over a simple HTTP API with keys you control."}}</p>
       <div class="cta">
         {{if .Me}}<a class="btn" href="/pages">{{.L.T "Open the dashboard"}}</a>{{else}}<a class="btn" href="/register">{{.L.T "Create a free account"}}</a>{{end}}
-        <a class="btn outlined" href="/docs/getting-started">{{.L.T "Read the guide"}}</a>
+        <a class="btn outlined" href="{{lp $.Lang "/docs/getting-started"}}">{{.L.T "Read the guide"}}</a>
       </div>
       <p class="note-sm">{{.L.T "No servers to set up: a project is ready the moment you create it."}}</p>
     </div>
@@ -37,37 +37,37 @@
         <span class="ic">{{icon "web"}}</span>
         <h3>{{.L.T "Visual site editor"}}</h3>
         <p>{{.L.T "Drag blocks, edit styles, reuse components and layouts, then publish. Revisions keep every version."}}</p>
-        <a href="/docs/site-editor">{{.L.T "The site editor"}} →</a>
+        <a href="{{lp $.Lang "/docs/site-editor"}}">{{.L.T "The site editor"}} →</a>
       </article>
       <article class="feature">
         <span class="ic">{{icon "description"}}</span>
         <h3>{{.L.T "Structured page data"}}</h3>
         <p>{{.L.T "Turn a design into a template with fields, then add products or articles through simple forms."}}</p>
-        <a href="/docs/page-data">{{.L.T "Page data"}} →</a>
+        <a href="{{lp $.Lang "/docs/page-data"}}">{{.L.T "Page data"}} →</a>
       </article>
       <article class="feature">
         <span class="ic">{{icon "people"}}</span>
         <h3>{{.L.T "Users and sign-in"}}</h3>
         <p>{{.L.T "Registration, login by email or username, refreshing tokens, password resets and your own data per user."}}</p>
-        <a href="/docs/users">{{.L.T "End users"}} →</a>
+        <a href="{{lp $.Lang "/docs/users"}}">{{.L.T "End users"}} →</a>
       </article>
       <article class="feature">
         <span class="ic">{{icon "folder"}}</span>
         <h3>{{.L.T "Files"}}</h3>
         <p>{{.L.T "Public files on a CDN, private ones behind signed links, uploads up to 5 GiB and versions of every file."}}</p>
-        <a href="/docs/files">{{.L.T "Files"}} →</a>
+        <a href="{{lp $.Lang "/docs/files"}}">{{.L.T "Files"}} →</a>
       </article>
       <article class="feature">
         <span class="ic">{{icon "inbox"}}</span>
         <h3>{{.L.T "Forms"}}</h3>
         <p>{{.L.T "Build a form in the editor; submissions, attachments and spam protection are handled for you. Export to CSV."}}</p>
-        <a href="/docs/forms">{{.L.T "Forms"}} →</a>
+        <a href="{{lp $.Lang "/docs/forms"}}">{{.L.T "Forms"}} →</a>
       </article>
       <article class="feature">
         <span class="ic">{{icon "key"}}</span>
         <h3>{{.L.T "API keys with scopes"}}</h3>
         <p>{{.L.T "Server keys for your backend, browser keys locked to your origins, each with only the rights it needs."}}</p>
-        <a href="/docs/projects-and-keys">{{.L.T "Projects and API keys"}} →</a>
+        <a href="{{lp $.Lang "/docs/projects-and-keys"}}">{{.L.T "Projects and API keys"}} →</a>
       </article>
     </div>
   </div>
@@ -95,7 +95,7 @@
         <li>{{icon "check"}}<span>{{.L.T "Sign in once, then upload or save a project's site"}}</span></li>
         <li>{{icon "check"}}<span>{{.L.T "An MCP server so Claude Code can build pages with you"}}</span></li>
       </ul>
-      <a class="btn outlined" href="/docs/luna-studio">{{.L.T "About Luna Studio"}}</a>
+      <a class="btn outlined" href="{{lp $.Lang "/docs/luna-studio"}}">{{.L.T "About Luna Studio"}}</a>
     </div>
     <div class="code-card">
       <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -113,7 +113,7 @@
     <h2>{{.L.T "Start with the guides"}}</h2>
     <p class="sub">{{.L.T "Short, practical walkthroughs with requests you can copy."}}</p>
     <div class="guides">
-      {{range .Docs}}<a class="guide" href="/docs/{{.Slug}}"><strong>{{.Title}}</strong><span>{{.Description}}</span></a>{{end}}
+      {{range .Docs}}<a class="guide" href="{{lp $.Lang "/docs/"}}{{.Slug}}"><strong>{{.Title}}</strong><span>{{.Description}}</span></a>{{end}}
     </div>
   </div>
 </section>

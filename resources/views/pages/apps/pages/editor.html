@@ -59,6 +59,11 @@
     // editor's API) or luna-files (images; without luna-files images are
     // embedded as base64, GrapesJS' default).
     var csrf = function () { return { 'X-CSRF-Token': cfg.csrf }; };
+    // GrapesJS' messages for a language its bundle has none for (Ukrainian).
+    if (cfg.grapesLocale) {
+      window.grapesjsLocales = window.grapesjsLocales || {};
+      window.grapesjsLocales[cfg.lang] = cfg.grapesLocale;
+    }
     // GrapesJS with Luna's plugins and settings: luna-editor.js, the same
     // setup luna-studio runs on developers' computers.
     var editor = LunaEditor.mount({

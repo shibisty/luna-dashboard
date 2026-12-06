@@ -578,7 +578,7 @@ var ru = map[string]string{
 	"Turn a design into a template with fields, then add products or articles through simple forms.": "Превратите дизайн в шаблон с полями и добавляйте товары или статьи через простые формы.",
 	"Users and sign-in":  "Пользователи и вход",
 	"Visual site editor": "Визуальный редактор сайта",
-	"We would like to use Google Analytics cookies to see which pages are used. They load only if you agree.":                                                 "Мы хотели бы использовать cookie Google Analytics, чтобы видеть, какие страницы открывают. Они загрузятся, только если вы согласитесь.",
+	"We would like to use Google's analytics cookies (Google Analytics, Google Tag Manager) to see which pages are used. They load only if you agree.":        "Мы хотели бы использовать аналитические cookie Google (Google Analytics, Google Tag Manager), чтобы видеть, какие страницы открывают. Они загрузятся, только если вы согласитесь.",
 	"Your site, your users and your data in <em>one dashboard</em>":                                                                                           "Ваш сайт, пользователи и данные — <em>в одном дашборде</em>",
 	"Luna is a backend for websites and apps: end users and sign-in, a visual site editor with structured data, files, forms and API keys, in one dashboard.": "Luna — бэкенд для сайтов и приложений: пользователи и вход, визуальный редактор сайта со структурированными данными, файлы, формы и API-ключи в одном дашборде.",
 	"Guides to Luna: projects and API keys, the site editor, page data, forms, files, end users and Luna Studio.":                                             "Гайды по Luna: проекты и API-ключи, редактор сайта, данные страниц, формы, файлы, пользователи и Luna Studio.",

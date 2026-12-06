@@ -1,14 +1,16 @@
 {{/* The public site's frame (landing, guides, legal pages), the cookie
-   banner and Google Analytics, loaded only after the visitor agrees. */}}
+   banner, Google Analytics and Google Tag Manager, loaded only after the
+   visitor agrees (and never on the vault's pages: page() leaves Tracking out). */}}
 
-{{define "analytics"}}{{if and .Analytics (eq .Consent "granted")}}
-  <script async src="https://www.googletagmanager.com/gtag/js?id={{.Analytics}}"></script>
-  <script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', {{.Analytics}});</script>
+{{define "analytics"}}{{if and .Tracking (eq .Consent "granted")}}
+  <script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());{{with .Analytics}} gtag('config', {{.}});{{end}}{{if .TagManager}} dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});{{end}}</script>
+  {{with .Analytics}}<script async src="https://www.googletagmanager.com/gtag/js?id={{.}}"></script>{{end}}
+  {{with .TagManager}}<script async src="https://www.googletagmanager.com/gtm.js?id={{.}}"></script>{{end}}
 {{end}}{{if .Site}}{{template "site-styles" .}}{{end}}{{end}}
 
-{{define "consent"}}{{if .Analytics}}
-<div class="consent" id="consent" role="region" aria-label="{{.L.T "Cookies"}}" data-ga="{{.Analytics}}" {{if .Consent}}hidden{{end}}>
-  <p>{{.L.T "We would like to use Google Analytics cookies to see which pages are used. They load only if you agree."}} <a href="/privacy">{{.L.T "Privacy policy"}}</a></p>
+{{define "consent"}}{{if .Tracking}}
+<div class="consent" id="consent" role="region" aria-label="{{.L.T "Cookies"}}" data-ga="{{.Analytics}}" data-gtm="{{.TagManager}}" {{if .Consent}}hidden{{end}}>
+  <p>{{.L.T "We would like to use Google's analytics cookies (Google Analytics, Google Tag Manager) to see which pages are used. They load only if you agree."}} <a href="/privacy">{{.L.T "Privacy policy"}}</a></p>
   <div class="consent-actions">
     <button type="button" class="text" data-consent="denied">{{.L.T "Decline"}}</button>
     <button type="button" data-consent="granted">{{.L.T "Accept"}}</button>
@@ -17,14 +19,18 @@
 <script>
 (function () {
   var box = document.getElementById('consent');
-  function load(id) {
-    if (window.gtag) return;
+  function add(src) {
     var s = document.createElement('script');
-    s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+    s.async = true; s.src = src;
     document.head.appendChild(s);
+  }
+  function load(ga, gtm) {
+    if (window.gtag) return;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { dataLayer.push(arguments); };
-    gtag('js', new Date()); gtag('config', id);
+    gtag('js', new Date());
+    if (ga) { gtag('config', ga); add('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ga)); }
+    if (gtm) { dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'}); add('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(gtm)); }
   }
   function forget() {
     // Google's cookies go when the visitor takes the consent back.
@@ -43,7 +49,7 @@
       var v = b.getAttribute('data-consent');
       document.cookie = 'luna_consent=' + v + ';path=/;max-age=31536000;samesite=lax' + (location.protocol === 'https:' ? ';secure' : '');
       box.hidden = true;
-      if (v === 'granted') load(box.getAttribute('data-ga')); else forget();
+      if (v === 'granted') load(box.getAttribute('data-ga'), box.getAttribute('data-gtm')); else forget();
       return;
     }
     if (e.target.closest('[data-consent-open]')) { e.preventDefault(); box.hidden = false; box.querySelector('[data-consent=granted]').focus(); }
@@ -98,7 +104,7 @@
       <h3>{{.L.T "Legal"}}</h3>
       <a href="/terms">{{.L.T "Terms of service"}}</a>
       <a href="/privacy">{{.L.T "Privacy policy"}}</a>
-      {{if .Analytics}}<a href="#consent" data-consent-open>{{.L.T "Cookie settings"}}</a>{{end}}
+      {{if .Tracking}}<a href="#consent" data-consent-open>{{.L.T "Cookie settings"}}</a>{{end}}
     </nav>
   </div>
   <div class="wrap foot-bottom muted">© {{.Year}} Luna</div>

@@ -30,10 +30,15 @@ func page(app *fullstack.App, c *web.Ctx, extra map[string]any) map[string]any {
 		"Back": backURL(c.R), "InApps": strings.HasPrefix(c.R.URL.Path, "/apps"),
 		"Year": time.Now().Year(),
 	}
-	// Google Analytics (GOOGLE_ANALYTICS_ID), loaded only once the visitor
-	// accepted the cookie banner (luna_consent).
-	if id := site.FromEnv(app.Config.URL).AnalyticsID; id != "" {
-		data["Analytics"] = id
+	// Google Analytics (GOOGLE_ANALYTICS_ID) and Google Tag Manager
+	// (GOOGLE_TAG_MANAGER_ID), loaded only once the visitor accepted the
+	// cookie banner (luna_consent). Never on the vault's pages: a tag
+	// manager can load any script, and a script there could read revealed
+	// secrets.
+	if cfg := site.FromEnv(app.Config.URL); (cfg.AnalyticsID != "" || cfg.TagManagerID != "") && !vaultPath(c.R.URL.Path) {
+		data["Tracking"] = true
+		data["Analytics"] = cfg.AnalyticsID
+		data["TagManager"] = cfg.TagManagerID
 		data["Consent"] = ""
 		if ck, err := c.R.Cookie(ConsentCookie); err == nil && (ck.Value == "granted" || ck.Value == "denied") {
 			data["Consent"] = ck.Value
@@ -181,4 +186,14 @@ func Errors(app *fullstack.App) web.ErrorHandler {
 			web.DefaultErrorHandler(c, err)
 		}
 	}
+}
+
+// vaultPath reports whether path is one of the vault's pages (/vault…,
+// /apps/{app}/vault…), where no third-party script loads.
+func vaultPath(path string) bool {
+	if path == "/vault" || strings.HasPrefix(path, "/vault/") {
+		return true
+	}
+	parts := strings.SplitN(strings.TrimPrefix(path, "/"), "/", 4)
+	return len(parts) >= 3 && parts[0] == "apps" && parts[2] == "vault"
 }

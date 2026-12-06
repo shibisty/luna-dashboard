@@ -54,7 +54,29 @@ func TestPublicSite(t *testing.T) {
 	d.Get("/pages").AssertOK().AssertSee(`id="consent"`)
 }
 
+// TestTagManager: a GTM container after consent, like GA; never on the
+// vault's pages.
+func TestTagManager(t *testing.T) {
+	t.Setenv("GOOGLE_ANALYTICS_ID", "")
+	t.Setenv("GOOGLE_TAG_MANAGER_ID", "GTM-TEST123")
+	app := newApp(t)
+	c := apptest.New(t, app)
+	c.Get("/").AssertOK().AssertSee(`id="consent"`, `data-gtm="GTM-TEST123"`, "Google Tag Manager").AssertDontSee(`<script async src="https://www.googletagmanager`)
+	c.WithHeader("Cookie", "luna_consent=granted").Get("/").AssertOK().
+		AssertSee(`<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TEST123"></script>`, `'gtm.start'`).
+		AssertDontSee(`<script async src="https://www.googletagmanager.com/gtag/js`)
+
+	d := developer(t, apptest.New(t, app), "ann@example.com").WithHeader("Cookie", "luna_consent=granted")
+	d.Get("/pages").AssertOK().AssertSee("gtm.js?id=GTM-TEST123")
+	d.Get("/vault/unlock").AssertOK().AssertDontSee("googletagmanager", `id="consent"`, "data-consent-open")
+	d.Get("/vault/recover").AssertOK().AssertDontSee("googletagmanager")
+
+	t.Setenv("GOOGLE_TAG_MANAGER_ID", "GTM-<script>")
+	apptest.New(t, newApp(t)).Get("/").AssertOK().AssertDontSee(`id="consent"`, "googletagmanager")
+}
+
 func TestNoAnalyticsWithoutID(t *testing.T) {
 	t.Setenv("GOOGLE_ANALYTICS_ID", "")
+	t.Setenv("GOOGLE_TAG_MANAGER_ID", "")
 	apptest.New(t, newApp(t)).Get("/").AssertOK().AssertDontSee(`id="consent"`, "googletagmanager")
 }

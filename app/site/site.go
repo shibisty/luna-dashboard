@@ -21,6 +21,8 @@ type Config struct {
 	URL string
 	// AnalyticsID is a Google Analytics 4 measurement id (G-…), "" for none.
 	AnalyticsID string
+	// TagManagerID is a Google Tag Manager container id (GTM-…), "" for none.
+	TagManagerID string
 	// Operator runs the service (the terms and the policy name them), and
 	// Email is where people write to.
 	Operator, Email string
@@ -31,23 +33,30 @@ type Config struct {
 	Updated string
 }
 
-var measurementID = regexp.MustCompile(`^G-[A-Z0-9]{4,20}$`)
+var (
+	measurementID = regexp.MustCompile(`^G-[A-Z0-9]{4,20}$`)
+	containerID   = regexp.MustCompile(`^GTM-[A-Z0-9]{4,12}$`)
+)
 
-// FromEnv reads GOOGLE_ANALYTICS_ID, LEGAL_OPERATOR, LEGAL_EMAIL,
+// FromEnv reads GOOGLE_ANALYTICS_ID, GOOGLE_TAG_MANAGER_ID, LEGAL_OPERATOR, LEGAL_EMAIL,
 // LEGAL_UPDATED and PUBLIC_{AUTH,PAGES,FILES,FORMS}_URL; appURL is APP_URL.
 // A service's address defaults to the dashboard's with its first label
 // swapped (dashboard.example.com → auth.example.com), or its local port.
 func FromEnv(appURL string) Config {
 	c := Config{
-		URL:         strings.TrimRight(appURL, "/"),
-		AnalyticsID: strings.TrimSpace(os.Getenv("GOOGLE_ANALYTICS_ID")),
-		Operator:    strings.TrimSpace(os.Getenv("LEGAL_OPERATOR")),
-		Email:       strings.TrimSpace(os.Getenv("LEGAL_EMAIL")),
-		Updated:     strings.TrimSpace(os.Getenv("LEGAL_UPDATED")),
-		Services:    map[string]string{},
+		URL:          strings.TrimRight(appURL, "/"),
+		AnalyticsID:  strings.TrimSpace(os.Getenv("GOOGLE_ANALYTICS_ID")),
+		TagManagerID: strings.TrimSpace(os.Getenv("GOOGLE_TAG_MANAGER_ID")),
+		Operator:     strings.TrimSpace(os.Getenv("LEGAL_OPERATOR")),
+		Email:        strings.TrimSpace(os.Getenv("LEGAL_EMAIL")),
+		Updated:      strings.TrimSpace(os.Getenv("LEGAL_UPDATED")),
+		Services:     map[string]string{},
 	}
 	if !measurementID.MatchString(c.AnalyticsID) {
 		c.AnalyticsID = ""
+	}
+	if !containerID.MatchString(c.TagManagerID) {
+		c.TagManagerID = ""
 	}
 	if c.Operator == "" {
 		c.Operator = "the operator of " + hostOf(c.URL)

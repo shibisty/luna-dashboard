@@ -82,7 +82,10 @@ with its own frame (`partials/site.html`): a header, a footer, the cookie banner
   `/llms-full.txt` (every guide in one file); `/llm.txt` and `/llm-full.txt` redirect.
 - **Google Analytics**: with `GOOGLE_ANALYTICS_ID` (`G-…`) every page shows a cookie banner; the
   GA4 tag loads only after *Accept* (`luna_consent=granted`, a year). *Decline* keeps it off and
-  removes `_ga` cookies; *Cookie settings* in the footer asks again.
+  removes `_ga` cookies; *Cookie settings* in the footer asks again. `GOOGLE_TAG_MANAGER_ID`
+  (`GTM-…`) loads a Tag Manager container the same way (the same banner, after *Accept*), with or
+  without GA. Neither loads on the vault's pages (`/vault…`, `/apps/{app}/vault…`): a tag there
+  could read revealed secrets.
 
 ## The sidebar
 

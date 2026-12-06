@@ -28,11 +28,11 @@ When your app uses Luna, we store your end users' accounts, the data you keep ab
 - `csrf_token`: protects forms (needed).
 - `luna_lang`, `luna_theme`, `luna_project`, `luna_sidebar`: your preferences (needed for the dashboard to remember them).
 - `luna_consent`: your answer about analytics.
-- `_ga`, `_ga_*`: Google Analytics, **only after you click Accept** in the banner.
+- `_ga`, `_ga_*` and the cookies of the tags in our Google Tag Manager container: Google Analytics and Google Tag Manager, **only after you click Accept** in the banner. They never load on the vault's pages.
 
 ## Analytics
 
-If you accept, the site loads Google Analytics 4 to count visits and see which pages are used. Google receives the pages you open, your browser's details and an address it shortens; we do not send it your name, email or project data. You can change your answer at any time with **Cookie settings** at the bottom of every page. See [how Google uses data](https://policies.google.com/technologies/partner-sites).
+If you accept, the site loads Google Analytics 4 and Google Tag Manager (which runs our analytics tags) to count visits and see which pages are used. Google receives the pages you open, your browser's details and an address it shortens; we do not send it your name, email or project data. You can change your answer at any time with **Cookie settings** at the bottom of every page. See [how Google uses data](https://policies.google.com/technologies/partner-sites).
 
 ## Where data is kept
 

@@ -387,3 +387,17 @@
   --gjs-ruler-grid-major: var(--luna-divider);
   --gjs-ruler-frame: var(--luna-border);
 }
+
+/*
+ * Native lists (<select>): the plugins colour their options for a light popup
+ * (grapesjs-site-pages, grapesjs-storage, grapesjs-fonts: `option { color: #222 }`;
+ * sidebar-tools also a white background), so in the dark theme the open list
+ * was dark text on the dark popup. Every list in the editor takes the theme's
+ * colours here; :root[data-theme] outranks the plugins' `.gjsp-modal select option`.
+ */
+:root[data-theme] select option, :root[data-theme] select optgroup { color: var(--luna-text); background-color: var(--luna-paper); }
+:root[data-theme] select option:disabled { color: var(--luna-text-3, var(--luna-text-2)); }
+:root[data-theme] select optgroup { font-weight: 500; }
+
+/* Pages and components only (luna-editor's pagesSections without `layout`): no layout to choose in a page's properties. */
+.luna-no-layouts label:has(> select.gjsp-select[name="layout"]) { display: none; }

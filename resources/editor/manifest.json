@@ -1,5 +1,5 @@
 {
-  "studio": "0.4.1",
+  "studio": "0.5.0",
   "load": {
     "scripts": [
       "grapes.min.js",
@@ -169,7 +169,7 @@
       "file": "grapesjs-locale-ru.js",
       "package": "grapesjs",
       "version": "0.23.9",
-      "source": "npm grapesjs locale/ru.js; locale/ru.js wrapped for a <script> tag",
+      "source": "npm grapesjs locale/ru.js; locale/ru.js wrapped for a \u003cscript\u003e tag",
       "sha256": "0d90514ed9ad201f6fe783b0aad4ae0494aca05739794eb08518e5fa91006fe3"
     },
     {
@@ -315,16 +315,16 @@
     {
       "file": "luna-editor.js",
       "package": "luna-studio",
-      "version": "0.4.1",
-      "source": "ours: luna-studio (src/editor), npm run build:editor",
-      "sha256": "507496b4e85cc9a594ac0da3c1889e4a0e19a21ecf224a131e9c08a3abfecae7"
+      "version": "0.5.0",
+      "source": "npm luna-studio dist/editor/luna-editor.js: Luna's setup of the plugins",
+      "sha256": "f300524773c64ebf497c17ac1b32b09fa012ffb28b42139adb4c06724f3cee1c"
     },
     {
       "file": "luna-theme.css",
       "package": "luna-theme",
       "version": "1.0.0",
       "source": "ours: Luna's theme for GrapesJS (light and dark, after MUI)",
-      "sha256": "fc0579d0441361ea3e2e88298342797724909b1df8af1e42ae5b672bfce4f0e7"
+      "sha256": "3d7f3a9434826ae768b1e8cd48c2d9f0e464d8569311b1630a67ea9fe3b3f41d"
     },
     {
       "file": "microsoft-callback.html",

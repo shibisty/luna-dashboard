@@ -1,6 +1,6 @@
 {
     "name": "luna-dashboard",
-    "version": "0.8.1",
+    "version": "0.8.2",
     "private": true,
     "description": "Luna developer console: applications and their API keys; the key authority of the platform",
     "license": "MIT",

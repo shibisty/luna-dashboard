@@ -32,10 +32,11 @@ type EditorFile struct {
 func (f EditorFile) URL() string { return "/assets/editor/" + f.File + "?v=" + f.SHA256[:12] }
 
 var bundle struct {
-	once  sync.Once
-	files map[string]*EditorFile
-	load  EditorLoad
-	err   error
+	once   sync.Once
+	files  map[string]*EditorFile
+	load   EditorLoad
+	studio string // the luna-studio release the bundle came from
+	err    error
 }
 
 // EditorLoad is the bundle's load order. luna-studio writes it into
@@ -72,18 +73,27 @@ func EditorLoadOrder() (EditorLoad, error) {
 	return bundle.load, nil
 }
 
+// EditorStudio is the luna-studio release the bundle came from ("" for a
+// bundle whose manifest does not say).
+func EditorStudio() string {
+	if _, err := EditorBundle(); err != nil {
+		return ""
+	}
+	return bundle.studio
+}
+
 // EditorBundle reads the bundle and checks every file against
 // manifest.json: a file without its entry, or with another hash, is an
 // error (the test suite and the editor page both report it).
 func EditorBundle() (map[string]*EditorFile, error) {
-	bundle.once.Do(func() { bundle.files, bundle.load, bundle.err = loadBundle(resources.Editor) })
+	bundle.once.Do(func() { bundle.files, bundle.load, bundle.studio, bundle.err = loadBundle(resources.Editor) })
 	return bundle.files, bundle.err
 }
 
-func loadBundle(fsys fs.FS) (map[string]*EditorFile, EditorLoad, error) {
+func loadBundle(fsys fs.FS) (map[string]*EditorFile, EditorLoad, string, error) {
 	files, m, err := readBundle(fsys)
 	if err != nil {
-		return nil, EditorLoad{}, err
+		return nil, EditorLoad{}, "", err
 	}
 	load := defaultLoad
 	explicit := m.Load != nil
@@ -107,14 +117,14 @@ func loadBundle(fsys fs.FS) (map[string]*EditorFile, EditorLoad, error) {
 		src []string
 	}{{&res.Scripts, load.Scripts}, {&res.Styles, load.Styles}, {&res.TUIScripts, load.TUIScripts}, {&res.TUIStyles, load.TUIStyles}} {
 		if *p.dst, err = pick(p.src); err != nil {
-			return nil, EditorLoad{}, err
+			return nil, EditorLoad{}, "", err
 		}
 	}
 	if _, ok := files["luna-editor.js"]; !ok {
-		return nil, EditorLoad{}, fmt.Errorf("editor bundle: no luna-editor.js (go run . editor:update)")
+		return nil, EditorLoad{}, "", fmt.Errorf("editor bundle: no luna-editor.js (go run . editor:update)")
 	}
 	res.Scripts = append(res.Scripts, "luna-editor.js")
-	return files, res, nil
+	return files, res, m.Studio, nil
 }
 
 type bundleManifest struct {

@@ -295,6 +295,11 @@ func TestPageEditor(t *testing.T) {
 	if strings.Index(r.Text(), "grapesjs-sidebar-tools.js") > strings.Index(r.Text(), "grapesjs-ruler.js") {
 		t.Fatal("grapesjs-ruler loads before grapesjs-sidebar-tools")
 	}
+	// The footer names the editor's luna-studio release, from the bundle's manifest.
+	if controllers.EditorStudio() == "" {
+		t.Fatal("resources/editor/manifest.json does not name its luna-studio release")
+	}
+	r.AssertSee(`class="luna-foot"`, "Luna Studio "+controllers.EditorStudio())
 	// luna-editor.js (the setup of the plugins) after all of them.
 	if strings.Index(r.Text(), "grapesjs-storage.js") > strings.Index(r.Text(), "luna-editor.js") {
 		t.Fatal("luna-editor.js loads before the plugins")

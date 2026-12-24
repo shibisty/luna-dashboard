@@ -216,6 +216,8 @@ func (h Pages) Editor(c *web.Ctx) error {
 		// JSON in a <script type="application/json">: html/template keeps it
 		// JSON-escaped (no "</script>" can close the element).
 		"Config": template.JS(cfg),
+		// The footer: the editor's luna-studio release.
+		"Studio": EditorStudio(),
 	}))
 }
 

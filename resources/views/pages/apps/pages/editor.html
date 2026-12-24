@@ -28,6 +28,10 @@
     .luna-bar .toggle a:hover { opacity: 1; }
     .luna-bar .toggle svg { width: 16px; height: 16px; fill: currentColor; }
     #gjs { flex: 1; min-height: 0; }
+    /* The footer, as in luna-studio: the editor's release and the dashboard's. */
+    .luna-foot { flex: none; display: flex; gap: 12px; align-items: center; height: 22px; padding: 0 12px; font-size: 12px; line-height: 1;
+      color: var(--luna-text-2, rgba(0,0,0,.6)); background: var(--luna-paper, #fff); border-top: 1px solid var(--luna-divider, rgba(0,0,0,.12)); }
+    .luna-foot .spacer { flex: 1; }
   </style>
 </head>
 <body>
@@ -41,6 +45,11 @@
     {{template "prefs" .}}
   </div>
   <div id="gjs"></div>
+  <footer class="luna-foot">
+    <span title="luna-studio">Luna Studio {{with .Studio}}{{.}}{{else}}?{{end}}</span>
+    <span class="spacer"></span>
+    <span title="luna-dashboard">Luna {{version}}</span>
+  </footer>
 
   <script type="application/json" id="luna-editor">{{.Config}}</script>
   {{range .Scripts}}<script src="{{.}}"></script>

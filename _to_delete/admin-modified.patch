@@ -1,0 +1,330 @@
+diff --git a/.env.example b/.env.example
+index 8703139..65c373f 100644
+--- a/.env.example
++++ b/.env.example
+@@ -24,6 +24,8 @@ DASHBOARD_REFRESH_TTL=2h
+ DASHBOARD_REMEMBER_TTL=720h
+ # luna-studio sign-ins: a token lives this long after its last use
+ DASHBOARD_STUDIO_TTL=720h
++# Luna Admin (the administrators' desktop app): how long its sign-in lives after its last use.
++DASHBOARD_ADMIN_TTL=168h
+ 
+ # Tokens of the services that may introspect API keys (luna-auth, luna-pages), comma-separated.
+ LUNA_SERVICE_TOKENS=
+diff --git a/app/apps/apps.go b/app/apps/apps.go
+index 089f02e..8861f94 100644
+--- a/app/apps/apps.go
++++ b/app/apps/apps.go
+@@ -367,6 +367,15 @@ func (s *Service) Lookup(ctx context.Context, hash string) (*keys.Key, error) {
+ 	if err != nil {
+ 		return nil, err
+ 	}
++	// The keys of an account an administrator blocked are refused until
++	// it is unblocked (they are not revoked).
++	if owner, err := database.Repo[models.User](s.app); err != nil {
++		return nil, err
++	} else if u, err := owner.Find(ctx, a.UserID); errors.Is(err, orm.ErrNotFound) || (err == nil && u.Blocked()) {
++		return nil, keys.ErrUnknownKey
++	} else if err != nil {
++		return nil, err
++	}
+ 	now := s.now().UTC()
+ 	if k.LastUsedAt == nil || now.Sub(*k.LastUsedAt) > time.Minute {
+ 		// best effort: a failed write must not fail the check
+diff --git a/app/http/controllers/auth.go b/app/http/controllers/auth.go
+index 8e02bb3..6533547 100644
+--- a/app/http/controllers/auth.go
++++ b/app/http/controllers/auth.go
+@@ -8,6 +8,7 @@ import (
+ 	"fullstack-validation"
+ 	"fullstack/web"
+ 
++	"luna-dashboard/app/apps"
+ 	"luna-dashboard/app/sessions"
+ 	"luna-dashboard/app/users"
+ )
+@@ -56,6 +57,18 @@ func (h Auth) Login(c *web.Ctx) error {
+ 	if err != nil {
+ 		return err
+ 	}
++	us, err := fullstack.Make[*users.Service](h.App)
++	if err != nil {
++		return err
++	}
++	if uid, err := apps.UserID(id.ProviderUserID); err == nil {
++		// An account an administrator blocked does not get in.
++		if err := us.SignedIn(c.Context(), uid); errors.Is(err, users.ErrBlocked) {
++			return fail(validation.Errors{"email": {"This account is blocked. Write to the support."}})
++		} else if err != nil {
++			return err
++		}
++	}
+ 	if err := h.Keeper.Login(c, id, in.Remember); err != nil {
+ 		return err
+ 	}
+@@ -90,6 +103,9 @@ func (h Auth) Register(c *web.Ctx) error {
+ 	if err != nil {
+ 		return err
+ 	}
++	if err := svc.SignedIn(c.Context(), u.ID); err != nil {
++		return err
++	}
+ 	if err := h.Keeper.Login(c, users.Identity(u), false); err != nil {
+ 		return err
+ 	}
+diff --git a/app/http/controllers/studio.go b/app/http/controllers/studio.go
+index b23fcd5..3681f4e 100644
+--- a/app/http/controllers/studio.go
++++ b/app/http/controllers/studio.go
+@@ -204,6 +204,10 @@ func (h Studio) Bearer() web.Middleware {
+ 				deny("The account is gone.")
+ 				return
+ 			}
++			if u.Blocked() {
++				deny("This account is blocked.")
++				return
++			}
+ 			ctx := httpauth.WithIdentity(r.Context(), users.Identity(u))
+ 			ctx = context.WithValue(ctx, tokenKey{}, t)
+ 			next.ServeHTTP(w, r.WithContext(ctx))
+diff --git a/app/locale/ru.go b/app/locale/ru.go
+index 431de4f..4451aad 100644
+--- a/app/locale/ru.go
++++ b/app/locale/ru.go
+@@ -84,8 +84,8 @@ var ru = map[string]string{
+ 	"Create key": "Создать ключ",
+ 	"Your key":   "Ваш ключ",
+ 	"Copy the key now. It is shown only once: Luna keeps only its fingerprint and cannot show it again. If you lose it, create a new secret for the key.": "Скопируйте ключ сейчас. Он показывается один раз: Luna хранит только его отпечаток и не сможет показать его снова. Если потеряете — создайте для ключа новый секрет.",
+-	"Send it in the <code>X-API-Key</code> header.":                                    "Передавайте его в заголовке <code>X-API-Key</code>.",
+-	"It works only from %s.":                                                           "Он работает только с %s.",
++	"Send it in the <code>X-API-Key</code> header.": "Передавайте его в заголовке <code>X-API-Key</code>.",
++	"It works only from %s.":                        "Он работает только с %s.",
+ 	"Keep it on your server; requests with an <code>Origin</code> header are refused.": "Храните его на сервере; запросы с заголовком <code>Origin</code> отклоняются.",
+ 	"I have copied it — back to %s":                                                    "Я скопировал — назад к %s",
+ 	"Choose a server or a browser key.":                                                "Выберите серверный или браузерный ключ.",
+@@ -212,6 +212,15 @@ var ru = map[string]string{
+ 	"Sign in to Luna Studio":                   "Вход в Luna Studio",
+ 	"This sign-in link is not valid:":          "Ссылка для входа недействительна:",
+ 	"Start the sign-in again from the studio.": "Начните вход заново из студии.",
++
++	// Luna Admin (the administrators' desktop app)
++	"Sign in to Luna Admin":                                  "Вход в Luna Admin",
++	"Start the sign-in again from Luna Admin.":               "Начните вход заново из Luna Admin.",
++	"%s is not an administrator of this dashboard.":          "%s не является администратором этого дашборда.",
++	"asks to manage this dashboard as the administrator %s.": "просит доступ к управлению этим дашбордом от имени администратора %s.",
++	"Luna Admin is for the platform's administrators. Log in with an administrator account, or ask an administrator for the right.":                                                                            "Luna Admin предназначен для администраторов платформы. Войдите под учётной записью администратора или попросите администратора выдать права.",
++	"It will see every developer account and project, and can block and delete accounts, delete projects and revoke API keys. Allow it only if you started this sign-in from Luna Admin on your own computer.": "Приложение увидит все учётные записи разработчиков и все проекты, сможет блокировать и удалять учётные записи, удалять проекты и отзывать API-ключи. Разрешайте, только если вы сами начали этот вход из Luna Admin на своём компьютере.",
++	"This account is blocked. Write to the support.": "Учётная запись заблокирована. Напишите в поддержку.",
+ 	"on": "на",
+ 	"asks to edit the sites of your applications and to upload images to their files, as %s.":                                                                                                         "просит доступ к редактированию сайтов ваших проектов и загрузке изображений в их файлы от имени %s.",
+ 	"Allow it only if you started this sign-in from Luna Studio on your own computer. It cannot see or change your API keys, users or account. You can sign it out at any time in Signed-in studios.": "Разрешайте, только если вы сами начали этот вход из Luna Studio на своём компьютере. Студия не видит и не меняет ваши API-ключи, пользователей и аккаунт. Выйти из неё можно в любой момент на странице «Подключённые студии».",
+diff --git a/app/locale/uk.go b/app/locale/uk.go
+index 2b28af8..f4e14da 100644
+--- a/app/locale/uk.go
++++ b/app/locale/uk.go
+@@ -444,6 +444,14 @@ var uk = map[string]string{
+ 	"Show element borders": "Показати межі елементів",
+ 	"Shown values hide again after 30 seconds. Every reveal is logged. A copied value stays in the clipboard until you copy something else.": "Показані значення знову приховуються через 30 секунд. Кожен перегляд записується в журнал. Скопійоване значення лишається в буфері обміну, доки ви не скопіюєте щось інше.",
+ 	"Sign in once, then upload or save a project's site": "Увійдіть один раз — і завантажуйте або зберігайте сайт проєкту",
++	// Luna Admin (the administrators' desktop app)
++	"Sign in to Luna Admin":                         "Вхід у Luna Admin",
++	"Start the sign-in again from Luna Admin.":      "Почніть вхід заново з Luna Admin.",
++	"%s is not an administrator of this dashboard.": "%s не є адміністратором цього дашборда.",
++	"asks to manage this dashboard as the administrator %s.": "просить доступ до керування цим дашбордом від імені адміністратора %s.",
++	"Luna Admin is for the platform's administrators. Log in with an administrator account, or ask an administrator for the right.":                                                                                           "Luna Admin призначений для адміністраторів платформи. Увійдіть під обліковим записом адміністратора або попросіть адміністратора надати права.",
++	"It will see every developer account and project, and can block and delete accounts, delete projects and revoke API keys. Allow it only if you started this sign-in from Luna Admin on your own computer.": "Застосунок побачить усі облікові записи розробників і всі проєкти, зможе блокувати й видаляти облікові записи, видаляти проєкти та відкликати API-ключі. Дозволяйте, лише якщо ви самі почали цей вхід із Luna Admin на своєму комп'ютері.",
++	"This account is blocked. Write to the support.": "Обліковий запис заблоковано. Напишіть у підтримку.",
+ 	"Sign in to Luna Studio":                             "Вхід у Luna Studio",
+ 	"Sign out":                                           "Вийти",
+ 	"Sign up and add a project. It comes with its own users, site, files and forms.": "Зареєструйтеся й додайте проєкт. У нього одразу є свої користувачі, сайт, файли та форми.",
+diff --git a/app/models/user.go b/app/models/user.go
+index 5e3ee75..f6c86ff 100644
+--- a/app/models/user.go
++++ b/app/models/user.go
+@@ -1,7 +1,11 @@
+ // Package models holds the application's models.
+ package models
+ 
+-import "orm"
++import (
++	"time"
++
++	"orm"
++)
+ 
+ // User is a registered user.
+ type User struct {
+@@ -9,8 +13,19 @@ type User struct {
+ 	Name     string `db:"name"`
+ 	Email    string `db:"email"`
+ 	Password string `db:"password"` // a passwordhash hash, never the password
++	// IsAdmin lets the account sign Luna Admin (the desktop app) in and use
++	// /admin/v1: every developer and project of the dashboard.
++	IsAdmin bool `db:"is_admin"`
++	// BlockedAt is set while an administrator has blocked the account: it
++	// cannot sign in and its applications' API keys are refused.
++	BlockedAt     *time.Time `db:"blocked_at"`
++	BlockedReason string     `db:"blocked_reason"`
++	LastLoginAt   *time.Time `db:"last_login_at"`
+ 	orm.Timestamps
+ }
+ 
++// Blocked reports whether an administrator has blocked the account.
++func (u *User) Blocked() bool { return u.BlockedAt != nil }
++
+ // TableName implements orm.Model.
+ func (User) TableName() string { return "users" }
+diff --git a/app/users/users.go b/app/users/users.go
+index 9b46d33..0406b35 100644
+--- a/app/users/users.go
++++ b/app/users/users.go
+@@ -6,6 +6,7 @@ import (
+ 	"errors"
+ 	"strconv"
+ 	"strings"
++	"time"
+ 
+ 	"fullstack"
+ 	database "fullstack-orm"
+@@ -79,6 +80,28 @@ func (s *Service) ByEmail(ctx context.Context, email string) (*models.User, erro
+ 	return repo.Where("email", "=", strings.ToLower(strings.TrimSpace(email))).First(ctx)
+ }
+ 
++// ErrBlocked is returned by SignedIn for an account an administrator blocked.
++var ErrBlocked = errors.New("the account is blocked")
++
++// SignedIn is called when the account's password was just accepted: a
++// blocked account is refused (ErrBlocked), otherwise the time is kept as
++// the account's last login.
++func (s *Service) SignedIn(ctx context.Context, id int64) error {
++	repo, err := s.repo()
++	if err != nil {
++		return err
++	}
++	u, err := repo.Find(ctx, id)
++	if err != nil {
++		return err
++	}
++	if u.Blocked() {
++		return ErrBlocked
++	}
++	_, err = repo.Where("id", "=", id).Update(ctx, map[string]any{"last_login_at": time.Now().UTC()})
++	return err
++}
++
+ // ErrWrongPassword is returned by UpdateProfile for a wrong current password.
+ var ErrWrongPassword = errors.New("the current password is wrong")
+ 
+diff --git a/bootstrap/app.go b/bootstrap/app.go
+index 7b971bf..4cd78f9 100644
+--- a/bootstrap/app.go
++++ b/bootstrap/app.go
+@@ -12,6 +12,7 @@ import (
+ 	"passport"
+ 	"passport-local"
+ 
++	"luna-dashboard/app/admin"
+ 	"luna-dashboard/app/apps"
+ 	"luna-dashboard/app/authapi"
+ 	"luna-dashboard/app/editorbundle"
+@@ -51,6 +52,7 @@ func NewApp(opts ...fullstack.Options) (*fullstack.App, error) {
+ 		&formsapi.Provider{},
+ 		&vaultapi.Provider{},
+ 		&studio.Provider{},
++		&admin.Provider{},
+ 		&auth.Provider{
+ 			// The local strategy checks emails and passwords against the users table.
+ 			Strategies: []passport.Strategy{local.New(users.Verify(app))},
+@@ -61,5 +63,7 @@ func NewApp(opts ...fullstack.Options) (*fullstack.App, error) {
+ 	)
+ 	// go run . editor:update [version]: the page editor's bundle from npm (luna-studio).
+ 	app.AddCommand(editorbundle.Command())
++	// go run . admin:grant|admin:revoke <email>, admin:list: who may use Luna Admin.
++	app.AddCommand(admin.Commands()...)
+ 	return app, err
+ }
+diff --git a/database/seeders/platform.go b/database/seeders/platform.go
+index 3f65dbe..24afa92 100644
+--- a/database/seeders/platform.go
++++ b/database/seeders/platform.go
+@@ -14,6 +14,7 @@ import (
+ 	"luna-keys"
+ 	"orm"
+ 
++	"luna-dashboard/app/admin"
+ 	"luna-dashboard/app/apps"
+ 	"luna-dashboard/app/models"
+ 	"luna-dashboard/app/users"
+@@ -118,6 +119,16 @@ func SeedPlatform(ctx context.Context, app *fullstack.App, out io.Writer, owner
+ 		fmt.Fprintf(out, "  owner %s exists\n", u.Email)
+ 	}
+ 
++	// The owner administers the platform (Luna Admin).
++	if ad, err := fullstack.Make[*admin.Service](app); err != nil {
++		return err
++	} else if !u.IsAdmin {
++		if u, err = ad.SetAdminByEmail(ctx, u.Email, true); err != nil {
++			return err
++		}
++		fmt.Fprintf(out, "  owner %s is an administrator\n", u.Email)
++	}
++
+ 	mine, err := as.AppsOf(ctx, u.ID)
+ 	if err != nil {
+ 		return err
+diff --git a/routes/web.go b/routes/web.go
+index 6f563ca..520a731 100644
+--- a/routes/web.go
++++ b/routes/web.go
+@@ -36,6 +36,7 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
+ 	app.Router.Get("/llms-full.txt", site.LLMsFull).Name("llms.full")
+ 	app.Router.Get("/llm.txt", controllers.Redirect("/llms.txt"))
+ 	app.Router.Get("/llm-full.txt", controllers.Redirect("/llms-full.txt"))
++	ad := controllers.Admin{App: app}
+ 	// The page editor's bundle: public, cached by hash.
+ 	app.Router.Get("/assets/editor/{file}", controllers.EditorAsset).Name("assets.editor")
+ 	// The font catalogues for the editor's grapesjs-fonts (their APIs send
+@@ -56,6 +57,32 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
+ 		r.Any("/apps/{app}/files/api/{path...}", fl.API)
+ 		r.Any("/apps/{app}/forms/api/{path...}", fm.API)
+ 	}, st.Bearer())
++	// Luna Admin (the administrators' desktop app): it signs in like the
++	// studio, with its own client and tokens (see app/admin), then calls
++	// /admin/v1 with the token: every developer and project. Only accounts
++	// with users.is_admin get a token, and each call checks the right again.
++	app.Router.Post("/admin/token", ad.Token, au.Throttle(30, time.Minute)).Name("admin.token")
++	app.Router.Post("/admin/revoke", ad.Revoke, ad.Bearer())
++	app.Router.Group("/admin/v1", func(r *web.Router) {
++		r.Get("/me", ad.Me)
++		r.Get("/overview", ad.Overview)
++		r.Get("/developers", ad.Developers)
++		r.Get("/developers/{developer}", ad.Developer)
++		r.Post("/developers/{developer}/block", ad.Block)
++		r.Post("/developers/{developer}/unblock", ad.Unblock)
++		r.Post("/developers/{developer}/admin", ad.SetAdmin)
++		r.Post("/developers/{developer}/signout", ad.SignOut)
++		r.Post("/developers/{developer}/delete", ad.DeleteDeveloper)
++		r.Get("/projects", ad.Projects)
++		r.Get("/projects/{app}", ad.Project)
++		r.Get("/projects/{app}/usage", ad.Usage)
++		r.Post("/projects/{app}/delete", ad.DeleteProject)
++		r.Post("/projects/{app}/keys/{key}/revoke", ad.RevokeKey)
++		r.Get("/projects/{app}/users", ad.Users)
++		r.Get("/projects/{app}/users/{user}", ad.User)
++		r.Post("/projects/{app}/users/{user}/delete", ad.DeleteUser)
++		r.Get("/audit", ad.Audit)
++	}, ad.Bearer())
+ 	app.Router.Group("/", func(r *web.Router) {
+ 		r.Use(keeper.Renew(), au.Web(), au.CSRF())
+ 		// The public site: the landing page, the guides, the terms, the
+@@ -127,6 +154,10 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
+ 		r.Get("/studio/tokens", st.Tokens, au.Require()).Name("studio.tokens")
+ 		r.Post("/studio/tokens/{token}/revoke", st.RevokeToken, au.Require())
+ 
++		// Signing Luna Admin in (an administrator allows it).
++		r.Get("/admin/authorize", ad.Authorize, au.Require()).Name("admin.authorize")
++		r.Post("/admin/authorize", ad.Authorize, au.Require())
++
+ 		// Applications and their API keys; another developer's are 404s.
+ 		// HTML forms only send GET and POST, so changes are POSTs.
+ 		r.Group("/apps", func(r *web.Router) {

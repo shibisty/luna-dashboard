@@ -36,6 +36,7 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 	app.Router.Get("/llms-full.txt", site.LLMsFull).Name("llms.full")
 	app.Router.Get("/llm.txt", controllers.Redirect("/llms.txt"))
 	app.Router.Get("/llm-full.txt", controllers.Redirect("/llms-full.txt"))
+	ad := controllers.Admin{App: app}
 	// The page editor's bundle: public, cached by hash.
 	app.Router.Get("/assets/editor/{file}", controllers.EditorAsset).Name("assets.editor")
 	// The font catalogues for the editor's grapesjs-fonts (their APIs send
@@ -56,6 +57,32 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 		r.Any("/apps/{app}/files/api/{path...}", fl.API)
 		r.Any("/apps/{app}/forms/api/{path...}", fm.API)
 	}, st.Bearer())
+	// Luna Admin (the administrators' desktop app): it signs in like the
+	// studio, with its own client and tokens (see app/admin), then calls
+	// /admin/v1 with the token: every developer and project. Only accounts
+	// with users.is_admin get a token, and each call checks the right again.
+	app.Router.Post("/admin/token", ad.Token, au.Throttle(30, time.Minute)).Name("admin.token")
+	app.Router.Post("/admin/revoke", ad.Revoke, ad.Bearer())
+	app.Router.Group("/admin/v1", func(r *web.Router) {
+		r.Get("/me", ad.Me)
+		r.Get("/overview", ad.Overview)
+		r.Get("/developers", ad.Developers)
+		r.Get("/developers/{developer}", ad.Developer)
+		r.Post("/developers/{developer}/block", ad.Block)
+		r.Post("/developers/{developer}/unblock", ad.Unblock)
+		r.Post("/developers/{developer}/admin", ad.SetAdmin)
+		r.Post("/developers/{developer}/signout", ad.SignOut)
+		r.Post("/developers/{developer}/delete", ad.DeleteDeveloper)
+		r.Get("/projects", ad.Projects)
+		r.Get("/projects/{app}", ad.Project)
+		r.Get("/projects/{app}/usage", ad.Usage)
+		r.Post("/projects/{app}/delete", ad.DeleteProject)
+		r.Post("/projects/{app}/keys/{key}/revoke", ad.RevokeKey)
+		r.Get("/projects/{app}/users", ad.Users)
+		r.Get("/projects/{app}/users/{user}", ad.User)
+		r.Post("/projects/{app}/users/{user}/delete", ad.DeleteUser)
+		r.Get("/audit", ad.Audit)
+	}, ad.Bearer())
 	app.Router.Group("/", func(r *web.Router) {
 		r.Use(keeper.Renew(), au.Web(), au.CSRF())
 		// The public site: the landing page, the guides, the terms, the
@@ -126,6 +153,10 @@ func Web(app *fullstack.App, au *auth.Auth, keeper *sessions.Keeper) {
 		r.Post("/studio/authorize", st.Authorize, au.Require())
 		r.Get("/studio/tokens", st.Tokens, au.Require()).Name("studio.tokens")
 		r.Post("/studio/tokens/{token}/revoke", st.RevokeToken, au.Require())
+
+		// Signing Luna Admin in (an administrator allows it).
+		r.Get("/admin/authorize", ad.Authorize, au.Require()).Name("admin.authorize")
+		r.Post("/admin/authorize", ad.Authorize, au.Require())
 
 		// Applications and their API keys; another developer's are 404s.
 		// HTML forms only send GET and POST, so changes are POSTs.

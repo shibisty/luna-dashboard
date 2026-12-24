@@ -367,6 +367,15 @@ func (s *Service) Lookup(ctx context.Context, hash string) (*keys.Key, error) {
 	if err != nil {
 		return nil, err
 	}
+	// The keys of an account an administrator blocked are refused until
+	// it is unblocked (they are not revoked).
+	if owner, err := database.Repo[models.User](s.app); err != nil {
+		return nil, err
+	} else if u, err := owner.Find(ctx, a.UserID); errors.Is(err, orm.ErrNotFound) || (err == nil && u.Blocked()) {
+		return nil, keys.ErrUnknownKey
+	} else if err != nil {
+		return nil, err
+	}
 	now := s.now().UTC()
 	if k.LastUsedAt == nil || now.Sub(*k.LastUsedAt) > time.Minute {
 		// best effort: a failed write must not fail the check

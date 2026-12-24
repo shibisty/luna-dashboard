@@ -204,6 +204,10 @@ func (h Studio) Bearer() web.Middleware {
 				deny("The account is gone.")
 				return
 			}
+			if u.Blocked() {
+				deny("This account is blocked.")
+				return
+			}
 			ctx := httpauth.WithIdentity(r.Context(), users.Identity(u))
 			ctx = context.WithValue(ctx, tokenKey{}, t)
 			next.ServeHTTP(w, r.WithContext(ctx))

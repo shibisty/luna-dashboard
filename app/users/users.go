@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+	"time"
 
 	"fullstack"
 	database "fullstack-orm"
@@ -77,6 +78,28 @@ func (s *Service) ByEmail(ctx context.Context, email string) (*models.User, erro
 		return nil, err
 	}
 	return repo.Where("email", "=", strings.ToLower(strings.TrimSpace(email))).First(ctx)
+}
+
+// ErrBlocked is returned by SignedIn for an account an administrator blocked.
+var ErrBlocked = errors.New("the account is blocked")
+
+// SignedIn is called when the account's password was just accepted: a
+// blocked account is refused (ErrBlocked), otherwise the time is kept as
+// the account's last login.
+func (s *Service) SignedIn(ctx context.Context, id int64) error {
+	repo, err := s.repo()
+	if err != nil {
+		return err
+	}
+	u, err := repo.Find(ctx, id)
+	if err != nil {
+		return err
+	}
+	if u.Blocked() {
+		return ErrBlocked
+	}
+	_, err = repo.Where("id", "=", id).Update(ctx, map[string]any{"last_login_at": time.Now().UTC()})
+	return err
 }
 
 // ErrWrongPassword is returned by UpdateProfile for a wrong current password.

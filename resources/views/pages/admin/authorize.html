@@ -1,0 +1,28 @@
+{{define "title"}}{{.L.T "Sign in to Luna Admin"}} · {{.App}}{{end}}
+{{define "content"}}
+<h1>{{.L.T "Sign in to Luna Admin"}}</h1>
+{{if .Problem}}
+<p class="alert">{{.L.T "This sign-in link is not valid:"}} <code>{{.Problem}}</code></p>
+<p class="muted">{{.L.T "Start the sign-in again from Luna Admin."}}</p>
+{{else if .NotAdmin}}
+<p class="alert">{{.L.T "%s is not an administrator of this dashboard." .Me.Email}}</p>
+<p class="muted">{{.L.T "Luna Admin is for the platform's administrators. Log in with an administrator account, or ask an administrator for the right."}}</p>
+{{else}}
+<form class="card" method="post" action="/admin/authorize">
+  {{.CSRFField}}
+  <input type="hidden" name="response_type" value="{{.Req.ResponseType}}">
+  <input type="hidden" name="client_id" value="{{.Req.ClientID}}">
+  <input type="hidden" name="redirect_uri" value="{{.Req.RedirectURI}}">
+  <input type="hidden" name="state" value="{{.Req.State}}">
+  <input type="hidden" name="code_challenge" value="{{.Req.Challenge}}">
+  <input type="hidden" name="code_challenge_method" value="{{.Req.Method}}">
+  <input type="hidden" name="name" value="{{.Req.Name}}">
+  <p><strong>{{.Name}}</strong> {{.L.T "on"}} <code>{{.Client}}</code> {{.L.T "asks to manage this dashboard as the administrator %s." .Me.Email}}</p>
+  <p class="muted">{{.L.T "It will see every developer account and project, and can block and delete accounts, delete projects and revoke API keys. Allow it only if you started this sign-in from Luna Admin on your own computer."}}</p>
+  <div class="actions" style="display:flex;gap:8px">
+    <button name="decision" value="allow">{{.L.T "Allow"}}</button>
+    <button name="decision" value="deny" class="danger">{{.L.T "Deny"}}</button>
+  </div>
+</form>
+{{end}}
+{{end}}

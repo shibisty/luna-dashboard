@@ -8,6 +8,7 @@ import (
 	"fullstack-validation"
 	"fullstack/web"
 
+	"luna-dashboard/app/apps"
 	"luna-dashboard/app/sessions"
 	"luna-dashboard/app/users"
 )
@@ -56,6 +57,18 @@ func (h Auth) Login(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
+	us, err := fullstack.Make[*users.Service](h.App)
+	if err != nil {
+		return err
+	}
+	if uid, err := apps.UserID(id.ProviderUserID); err == nil {
+		// An account an administrator blocked does not get in.
+		if err := us.SignedIn(c.Context(), uid); errors.Is(err, users.ErrBlocked) {
+			return fail(validation.Errors{"email": {"This account is blocked. Write to the support."}})
+		} else if err != nil {
+			return err
+		}
+	}
 	if err := h.Keeper.Login(c, id, in.Remember); err != nil {
 		return err
 	}
@@ -88,6 +101,9 @@ func (h Auth) Register(c *web.Ctx) error {
 		return fail(validation.Errors{"email": {"The email has already been taken."}})
 	}
 	if err != nil {
+		return err
+	}
+	if err := svc.SignedIn(c.Context(), u.ID); err != nil {
 		return err
 	}
 	if err := h.Keeper.Login(c, users.Identity(u), false); err != nil {

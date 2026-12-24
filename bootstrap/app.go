@@ -12,6 +12,7 @@ import (
 	"passport"
 	"passport-local"
 
+	"luna-dashboard/app/admin"
 	"luna-dashboard/app/apps"
 	"luna-dashboard/app/authapi"
 	"luna-dashboard/app/editorbundle"
@@ -51,6 +52,7 @@ func NewApp(opts ...fullstack.Options) (*fullstack.App, error) {
 		&formsapi.Provider{},
 		&vaultapi.Provider{},
 		&studio.Provider{},
+		&admin.Provider{},
 		&auth.Provider{
 			// The local strategy checks emails and passwords against the users table.
 			Strategies: []passport.Strategy{local.New(users.Verify(app))},
@@ -61,5 +63,7 @@ func NewApp(opts ...fullstack.Options) (*fullstack.App, error) {
 	)
 	// go run . editor:update [version]: the page editor's bundle from npm (luna-studio).
 	app.AddCommand(editorbundle.Command())
+	// go run . admin:grant|admin:revoke <email>, admin:list: who may use Luna Admin.
+	app.AddCommand(admin.Commands()...)
 	return app, err
 }

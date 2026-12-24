@@ -14,6 +14,7 @@ import (
 	"luna-keys"
 	"orm"
 
+	"luna-dashboard/app/admin"
 	"luna-dashboard/app/apps"
 	"luna-dashboard/app/models"
 	"luna-dashboard/app/users"
@@ -116,6 +117,16 @@ func SeedPlatform(ctx context.Context, app *fullstack.App, out io.Writer, owner 
 		return err
 	default:
 		fmt.Fprintf(out, "  owner %s exists\n", u.Email)
+	}
+
+	// The owner administers the platform (Luna Admin).
+	if ad, err := fullstack.Make[*admin.Service](app); err != nil {
+		return err
+	} else if !u.IsAdmin {
+		if u, err = ad.SetAdminByEmail(ctx, u.Email, true); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "  owner %s is an administrator\n", u.Email)
 	}
 
 	mine, err := as.AppsOf(ctx, u.ID)

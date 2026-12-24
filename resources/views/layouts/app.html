@@ -125,6 +125,7 @@
   <div class="sidebar-foot">
     <a href="/settings" title="{{.L.T "Settings"}}">{{icon "settings"}}<span class="label">{{.L.T "Settings"}}</span></a>
     <form method="post" action="/logout">{{.CSRFField}}<button title="{{.L.T "Log out"}}">{{icon "logout"}}<span class="label">{{.L.T "Log out"}}</span></button></form>
+    <div class="version" title="luna-dashboard {{version}}">{{version}}</div>
   </div>
 </nav>
 {{end}}

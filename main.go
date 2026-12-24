@@ -5,13 +5,21 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"log"
 	"os"
 
+	"luna-dashboard/app/version"
 	"luna-dashboard/bootstrap"
 )
 
+// manifest is gtr.json: the dashboard's version comes from it.
+//
+//go:embed gtr.json
+var manifest []byte
+
 func main() {
+	version.FromManifest(manifest)
 	if len(os.Args) == 2 && os.Args[1] == "healthcheck" {
 		os.Exit(healthcheck())
 	}

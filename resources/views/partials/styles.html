@@ -219,6 +219,8 @@
     .nav a:focus-visible, .sidebar-foot a:focus-visible, .sidebar-foot button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
     .sidebar-foot { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--divider); display: grid; gap: 2px; }
     .sidebar-foot form { margin: 0; }
+    .sidebar-foot .version { padding: 4px 12px 8px; font-size: .75rem; line-height: 1.2; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    body.mini .sidebar-foot .version { padding: 4px 2px 8px; text-align: center; font-size: .6875rem; }
     body.mini .label, body.mini .project-btn > .i:last-child, body.mini .project .add { display: none; }
     body.mini .brand { justify-content: center; padding: 0; }
     body.mini .brand .logo { display: none; }
@@ -301,6 +303,7 @@
       body.shell .collapse { display: none; }
       body.shell .project-btn { justify-content: center; padding: 6px; border-color: transparent; }
       body.shell .nav a, body.shell .sidebar-foot a, body.shell .sidebar-foot button { justify-content: center; padding: 8px; }
+      body.shell .sidebar-foot .version { padding: 4px 2px 8px; text-align: center; font-size: .6875rem; }
       .topbar { padding: 0 12px; } main { padding: 16px 16px 48px; }
       .pill span, .topsearch kbd { display: none; }
     }
